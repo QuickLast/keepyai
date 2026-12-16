@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-2b3ca71efe9e6244';
+const VERSION='keepi-shell-dd08dec05ea14514';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -10,7 +10,8 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   await cache.put(scope,root);
   const fromHtml=[...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map(m=>m[1]);
   const cssAssets=[];
-  const sceneAssets=['sun','owl','pug'].flatMap(c=>['breakfast','work','tv','sleep'].map(scene=>`scenes/${c}-${scene}.svg`));
+  const sceneAssets=['sun','owl','pug'].flatMap(c=>['breakfast','work','tv','sleep'].map(scene=>`scenes/today/${c}-${scene}.svg`));
+  const launcherAssets=['sun','owl','pug'].flatMap(c=>['classic','soft','bold'].map(look=>`launcher/${c}-${look}.svg`));
   await Promise.all(fromHtml.filter(n=>n.endsWith('.css')).map(async n=>{
     const cssUrl=new URL(n,scope);
     const css=await fetch(cssUrl,{cache:'reload'});
@@ -20,7 +21,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
       if(u.href.startsWith(scope)) cssAssets.push(u.href);
     }
   }));
-  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
+  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,...launcherAssets,'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
