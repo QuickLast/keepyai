@@ -3,6 +3,7 @@ import sys, os, time, base64, json
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
 origin=sys.argv[1]
+public_demo='--public-demo' in sys.argv
 def b64(s): return base64.urlsafe_b64encode(json.dumps(s).encode()).decode().rstrip('=')
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('KEEPI_CHROME'),args=['--no-sandbox'])
@@ -21,7 +22,19 @@ with sync_playwright() as pw:
   user={'id':uid,'email':email,'aud':'authenticated','role':'authenticated','created_at':'2026-01-01T00:00:00Z','app_metadata':{},'user_metadata':{}}
   route.fulfill(status=200,headers=hdr,json={'access_token':token,'token_type':'bearer','expires_in':3600,'refresh_token':'mock-'+uid,'user':user})
  c.route('https://keepy-test.supabase.co/**',mock)
- p=c.new_page(); p.goto(origin);expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
+ p=c.new_page(); p.goto(origin)
+ def open_login():
+  p.get_by_role('navigation').get_by_role('button',name='Профиль').click()
+  p.get_by_role('button',name='Войти в аккаунт').click()
+  expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
+ if public_demo:
+  expect(p.get_by_role('heading',name='Сегодня')).to_be_visible()
+  open_login()
+  expect(p.get_by_text('Публичный тест.',exact=False)).to_be_visible()
+  p.get_by_role('button',name='Продолжить без входа').click()
+  expect(p.get_by_role('heading',name='Сегодня')).to_be_visible()
+  open_login()
+ expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
  p.evaluate("""localStorage.setItem('keepi-ai.v1', JSON.stringify({guestSentinel:true}))""")
  def auth(email,create=False,secret='local-only-pass'):
   if create:p.get_by_role('button',name='Создать аккаунт',exact=True).click()

@@ -21,7 +21,7 @@ function Icon({name,size=21}:{name:keyof typeof glyphs;size?:number}){return <sv
 function Btn({children,onClick,variant='primary',disabled=false}:{children:React.ReactNode;onClick:()=>void;variant?:'primary'|'white'|'tertiary'|'soft';disabled?:boolean}){return <button className={'btn '+variant} onClick={onClick} disabled={disabled}>{children}</button>}
 function Header({title,back,close=false}:{title:string;back:()=>void;close?:boolean}){return <header className="inner-header"><button className="circle" aria-label={close?'Закрыть':'Назад'} onClick={back}><Icon name={close?'close':'back'}/></button><strong>{title}</strong></header>}
 function Row({title,sub,value,icon,onClick}:{title:string;sub?:string;value?:string;icon?:keyof typeof glyphs;onClick:()=>void}){return <button className="row" onClick={onClick}>{icon&&<i><Icon name={icon}/></i>}<span className="row-label">{title}{sub&&<small>{sub}</small>}</span>{value&&<small>{value}</small>}<Icon name="next" size={16}/></button>}
-function App({scope=key,email,signOut}:{scope?:string;email?:string;signOut?:()=>Promise<void>}){
+function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;signOut?:()=>Promise<void>;openLogin?:()=>void}){
  const [leaving,setLeaving]=useState(false);
  const [initial]=useState(()=>{let raw:string|null=null;try{raw=localStorage.getItem(scope);return {state:raw?parse(raw):blank,raw:null}}catch{return {state:blank,raw}}});
  const [s,update]=useState<State>(initial.state);
@@ -131,7 +131,8 @@ function App({scope=key,email,signOut}:{scope?:string;email?:string;signOut?:()=
  <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{s.name||'Мой профиль'}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Данные на устройстве <span>›</span></button></div><Mascot character={s.character} mood="happy"/></div>
  <div className="two profile-tiles"><button className="card" onClick={()=>setScreen('notices')}><Icon name="bell"/><b>Уведомления</b><small>{s.history.length} в журнале</small></button><button className="card" onClick={()=>setScreen('tone')}><Icon name="tasks"/><b>Тон</b><small>{tones[s.tone]}</small></button></div>
  <div className="profile-list"><Row title="Образы и голоса" icon="profile" value={characterNames[s.character]} onClick={()=>{setPreview('');setScreen('characters')}}/><Row title="Напоминания и тихие часы" icon="clock" value={s.quiet?'Тихие часы вкл.':undefined} onClick={()=>setScreen('reminderSettings')}/><Row title="Резервная копия" icon="inbox" onClick={()=>setScreen('data')}/></div>
- <p className="local-note">{email?'Аккаунт: '+email+'. Задачи хранятся только в этом браузере.':'Это локальная версия. Задачи остаются в этом браузере, вход в аккаунт не нужен.'}</p>
+ <p className="local-note">{email?'Аккаунт: '+email+'. Задачи хранятся только в этом браузере.':'Задачи остаются в этом браузере. Вход не обязателен.'}</p>
+ {openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}
  {signOut&&<Btn variant="tertiary" disabled={leaving} onClick={async()=>{setLeaving(true);try{await signOut()}catch{setMessage('Не получилось выйти. Проверь интернет и попробуй снова.')}finally{setLeaving(false)}}}>Выйти из аккаунта</Btn>}
  </>}
  {screen==='characters'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Образы и голоса</h1><p className="sub">Голос здесь — стиль текста, не озвучка. Частота напоминаний останется прежней.</p><div className="characters">
@@ -190,5 +191,5 @@ function App({scope=key,email,signOut}:{scope?:string;email?:string;signOut?:()=
  {notice.task&&s.focus?.id!==notice.task&&<Btn variant="tertiary" onClick={()=>{const task=notice.task;update(p=>({...p,tasks:p.tasks.map(t=>t.id===task?{...t,snooze:Date.now()+900000}:t)}));setNotice(null)}}>Напомнить через 15 минут</Btn>}</section></div>}
  </div>
 }
-createRoot(document.getElementById('root')!).render(<AuthGate mascot={<Mascot size={128} mood="happy"/>} render={(session,signOut)=>{const scope=session?key+':user:'+session.user.id:key;return <App key={scope} scope={scope} email={session?.user.email} signOut={signOut}/>}}/>);
+createRoot(document.getElementById('root')!).render(<AuthGate mascot={<Mascot size={128} mood="happy"/>} render={(session,signOut,openLogin)=>{const scope=session?key+':user:'+session.user.id:key;return <App key={scope} scope={scope} email={session?.user.email} signOut={signOut} openLogin={openLogin}/>}}/>);
 if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>{navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js').catch(console.warn)});
