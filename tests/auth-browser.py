@@ -1,0 +1,49 @@
+"""Run against configured test build with intercepted, local-only Supabase responses."""
+import sys, os, time, base64, json
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright,expect
+origin=sys.argv[1]
+def b64(s): return base64.urlsafe_b64encode(json.dumps(s).encode()).decode().rstrip('=')
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ.get('KEEPI_CHROME'),args=['--no-sandbox'])
+ c=b.new_context(viewport={'width':390,'height':844}); ids={}
+ def mock(route):
+  req=route.request; path=urlparse(req.url).path
+  hdr={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','X-Supabase-Api-Version':'2024-01-01','Access-Control-Expose-Headers':'X-Supabase-Api-Version'}
+  if req.method=='OPTIONS':return route.fulfill(status=204,headers=hdr,body='')
+  if path.endswith('/logout'):return route.fulfill(status=204,headers=hdr,body='')
+  values=req.post_data_json
+  email=values['email']
+  if path.endswith('/signup'): ids[email]='00000000-0000-4000-8000-'+str(len(ids)+1).zfill(12)
+  if email not in ids or values['password']!='local-only-pass':return route.fulfill(status=400,headers=hdr,json={'code':'invalid_credentials','error_code':'invalid_credentials','msg':'Invalid login credentials'})
+  uid=ids[email]; now=int(time.time())
+  token='.'.join([b64({'alg':'HS256','typ':'JWT'}),b64({'sub':uid,'iat':now,'exp':now+3600}), 'dGVzdA'])
+  user={'id':uid,'email':email,'aud':'authenticated','role':'authenticated','created_at':'2026-01-01T00:00:00Z','app_metadata':{},'user_metadata':{}}
+  route.fulfill(status=200,headers=hdr,json={'access_token':token,'token_type':'bearer','expires_in':3600,'refresh_token':'mock-'+uid,'user':user})
+ c.route('https://keepy-test.supabase.co/**',mock)
+ p=c.new_page(); p.goto(origin);expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
+ p.evaluate("""localStorage.setItem('keepi-ai.v1', JSON.stringify({guestSentinel:true}))""")
+ def auth(email,create=False,secret='local-only-pass'):
+  if create:p.get_by_role('button',name='Создать аккаунт',exact=True).click()
+  p.get_by_label('Почта').fill(email);p.get_by_label('Пароль').fill(secret)
+  p.get_by_role('button',name='Зарегистрироваться' if create else 'Войти',exact=True).click()
+ def task(title):
+  p.get_by_role('navigation').get_by_role('button',name='Добавить задачу').click()
+  p.get_by_label('Название задачи').fill(title)
+  p.get_by_role('button',name='Дальше').click();p.get_by_role('button',name='Создать задачу').click()
+ def logout():
+  p.get_by_role('navigation').get_by_role('button',name='Профиль').click()
+  p.get_by_role('button',name='Выйти из аккаунта').click()
+  expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
+ auth('one@example.test',True);expect(p.get_by_role('heading',name='Сегодня')).to_be_visible();task('Задача A')
+ p.reload();expect(p.get_by_role('heading',name='Задача A')).to_be_visible();logout()
+ auth('two@example.test',True);expect(p.get_by_role('heading',name='Сегодня')).to_be_visible()
+ expect(p.get_by_role('heading',name='Задача A')).to_have_count(0); task('Задача B');logout()
+ auth('one@example.test',secret='wrong');expect(p.get_by_role('alert')).to_contain_text('Проверь почту и пароль')
+ auth('one@example.test');expect(p.get_by_role('heading',name='Задача A')).to_be_visible()
+ expect(p.get_by_role('heading',name='Задача B')).to_have_count(0)
+ p.evaluate('navigator.serviceWorker.ready');p.wait_for_function('navigator.serviceWorker.controller !== null')
+ c.set_offline(True);p.reload();expect(p.get_by_role('heading',name='Задача A')).to_be_visible()
+ assert 'local-only-pass' not in p.evaluate('JSON.stringify(localStorage)')
+ assert p.evaluate("JSON.parse(localStorage.getItem('keepi-ai.v1')).guestSentinel")
+ print('PASS mocked auth transport: signup A/B, failed password, login, signed-in reload offline, logout, UID isolation, untouched guest storage, no persistence of password')
