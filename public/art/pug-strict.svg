@@ -30,20 +30,28 @@
 <stop offset="1" stop-color="#3F2721"/>
 </linearGradient>
 </defs>
-
 <defs>
- <linearGradient id="helmet-shell" x1="25" y1="8" x2="71" y2="31" gradientUnits="userSpaceOnUse">
-  <stop stop-color="#899364"/><stop offset="1" stop-color="#515C3D"/>
- </linearGradient>
- <clipPath id="helmet-edge"><path d="M10 28C11 15 20 9 30 6c9-3 24-4 33-1 14 4 22 13 22 23l-5 5c-17-4-48-4-65 0z"/></clipPath>
+  <linearGradient id="helmet-shell" x1="30" y1="4" x2="64" y2="43" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#929968"/><stop offset="1" stop-color="#4F5838"/>
+  </linearGradient>
+  <path id="helmet-silhouette" d="M8 32C9 13 24 2 47 2s38 11 39 30l-1 7c-.2 3.4-3 5.4-6.6 4.8l-5.5-1-2.7-8.8c-15.3-4.2-31.1-4.2-46.4 0l-2.7 8.8-5.5 1C12 44.4 9.2 42.4 9 39Z"/>
+  <clipPath id="helmet-clip"><use href="#helmet-silhouette"/></clipPath>
 </defs>
-<g>
-  <path d="M10 28C11 15 20 9 30 6c9-3 24-4 33-1 14 4 22 13 22 23l-5 5c-17-4-48-4-65 0z" fill="url(#helmet-shell)"/>
-  <g clip-path="url(#helmet-edge)">
-    <path d="M12 9c8-1 18 2 19 7s-9 5-10 12l-13 2Zm27-7c5 7 14 7 18 11 3 4-2 6-7 6-8 0-5 8-14 8l-10-2c2-9 12-10 13-16Zm36 5c-3 6-5 9 2 12 3 1 4 4 3 8l11 1-3-16Z" fill="#465636" opacity=".75"/>
-    <path d="M17 20c4-5 11-9 19-10m20 0c7 1 13 4 17 7" fill="none" stroke="#CFD5A1" stroke-width="1.8" opacity=".42" stroke-linecap="round"/>
+<g id="helmet">
+  <!-- The chin strap and temple coverage distinguish the shell from a cap. -->
+  <path d="M15.5 39.5C17.9 54 28.5 76.8 47 78.9 65.5 76.8 76.1 54 78.5 39.5" fill="none" stroke="#373524" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M15.5 39.5C17.9 54 28.5 76.8 47 78.9 65.5 76.8 76.1 54 78.5 39.5" fill="none" stroke="#777449" stroke-width="1.9" stroke-linecap="round"/>
+  <rect x="41.7" y="75.8" width="10.6" height="6.1" rx="1.6" fill="#2D3325"/>
+  <rect x="44" y="77.6" width="6" height="2.1" rx=".7" fill="#9A9662"/>
+  <use href="#helmet-silhouette" fill="url(#helmet-shell)"/>
+  <g clip-path="url(#helmet-clip)">
+    <path d="M12 12 26 4c1 6 6.5 5.3 8.3 10.6 1.4 4-5 4.2-7.5 7-2.8 3.2-.9 6.8-6.9 7.5L9 26Z" fill="#4C5836"/>
+    <path d="M55 1c-4.8 6.6-.4 9.5 6.7 12.3 6.2 2.4 2.8 8.2 8.1 9.1 5.1.9 8.6-3.1 14.2 1.3l-9-18.2Z" fill="#707C4B"/>
+    <path d="M42 17c7.5-3.3 10.1 2.1 12.5 5.9 2.8 4.3 8.5 1.3 11 8.7l-24-.6-8.5 1.8C36.4 28 33.5 20.7 42 17Z" fill="#626445"/>
+    <path d="M21 18C27 10 37 6.7 45 6.7" fill="none" stroke="#C1C498" stroke-opacity=".62" stroke-width="2.2" stroke-linecap="round"/>
   </g>
-  <path d="M12 28.5c20-5.8 49-7.3 69.5 0 2.5.9 2.5 4.4-.9 4.4-22.1-3-45.5-3-67.6 0-3.1.4-3.8-3.5-1-4.4Z" fill="#373F2C"/>
-  <path d="M17 28.9c20-4 40-4.3 59 0" fill="none" stroke="#BFC493" stroke-width="1" opacity=".5" stroke-linecap="round"/>
+  <path d="m8.7 38 1.9 2.6c1 1.6 3.1 2.1 5.6 1.6l3.9-.9 2.6-9.1c16-4.8 32.6-4.8 48.6 0l2.6 9.1 3.9.9c2.5.5 4.6 0 5.6-1.6l1.9-2.6" fill="none" stroke="#363F2B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="16" cy="36.5" r="1.8" fill="#A6A67B"/>
+  <circle cx="78" cy="36.5" r="1.8" fill="#A6A67B"/>
 </g>
 </svg>
