@@ -1,0 +1,21 @@
+/* Avoid inheriting right-aligned compact settings controls for a free-text name. */
+.screen-data .account-form{display:flex;flex-direction:column;flex:1;min-width:0}
+.account-details{display:grid;min-width:0;gap:18px;padding:18px;border-radius:20px}
+.account-details label,.account-details b{font-size:15px;font-weight:650}
+.account-details label{display:grid;gap:8px;min-width:0}
+.account-details .ios-input,.auth .auth-form label input{width:100%;min-height:48px;text-align:left;border-radius:12px;font-weight:400}
+.account-details>div{border-top:1px solid var(--line);padding-top:16px;min-width:0}
+.account-details p{margin-top:7px;line-height:1.35;font-size:17px}
+.account-form .local-note{margin-top:14px}
+.account-form [role=alert]{color:#a12727;margin-top:12px}
+.screen-data .smaller,.screen-backup .smaller{font-size:clamp(28px,8.2vw,34px);overflow-wrap:normal}
+.screen-profile .profile-hero h1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;hyphens:none}
+.screen-profile .profile-hero .plain{text-align:left;min-height:40px}
+.auth-form label,.auth-form{min-width:0}
+.auth:has(input[autocomplete="nickname"]){gap:10px}
+.auth:has(input[autocomplete="nickname"]) .auth-mascot{margin:0}
+.auth:has(input[autocomplete="nickname"]) .mascot{max-width:84px;max-height:84px}
+.auth:has(input[autocomplete="nickname"]) .sub{margin-top:0;font-size:15px}
+.auth:has(input[autocomplete="nickname"]) .local-note{margin-top:0;font-size:13px}
+.auth:has(input[autocomplete="nickname"]) .btn.tertiary{min-height:44px}
+@media(max-height:700px){.auth:has(input[autocomplete="nickname"]) .auth-mascot{display:none}}

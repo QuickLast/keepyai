@@ -8,7 +8,7 @@ export type Focus={id:string;end:number|null;left:number;total:number;warned?:bo
 export type Notice={id:string;task:string;at:number;title:string;body:string;character:Character;tone?:Tone};
 export type State={version:1;tasks:Task[];focus:Focus|null;name:string;tone:Tone;character:Character;quiet:boolean;quietStart:string;quietEnd:string;privacy:boolean;notifications:boolean;seen:string[];recent:string[];history:Notice[]};
 export const key='keepi-ai.v1';
-export const blank:State={version:1,tasks:[],focus:null,name:'Пользователь',tone:'gentle',character:'sun',quiet:false,quietStart:'22:00',quietEnd:'08:00',privacy:false,notifications:true,seen:[],recent:[],history:[]};
+export const blank:State={version:1,tasks:[],focus:null,name:'Гость',tone:'gentle',character:'sun',quiet:false,quietStart:'22:00',quietEnd:'08:00',privacy:false,notifications:true,seen:[],recent:[],history:[]};
 export const clock=(d=new Date())=>[d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':');
 export const day=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 export const minutesText=(num:number)=>num<60?num+' мин':Math.floor(num/60)+' ч'+(num%60?' '+num%60+' мин':'');

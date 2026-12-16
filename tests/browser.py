@@ -59,7 +59,7 @@ with sync_playwright() as pw:
  assert 'Личная задача' not in dialog.inner_text()
  dialog.get_by_role('button',name='Закрыть напоминание').click()
  nav('Профиль');p.get_by_role('button',name='Уведомления').click();expect(p.locator('.history')).to_have_count(2)
- p.get_by_role('button',name='Назад',exact=True).click();p.get_by_role('button',name='Аккаунт и данные').click()
+ p.get_by_role('button',name='Назад',exact=True).click();p.get_by_role('button',name='Резервное копирование').click()
  with p.expect_download() as downloaded:p.get_by_role('button',name='Скачать копию').click()
  backup=downloaded.value.path()
  p.locator('input[type=file]').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':b'{}'})

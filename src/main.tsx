@@ -13,6 +13,7 @@ import {TaskEditor} from './task-editor';
 import './style.css';
 import './planner-polish.css';
 import './input-polish.css';
+import {AccountDetails,profileName} from './account';
 import {adjustments,adjustTime,canAdjust,checkAt,type Adjustment} from './focus-time';
 import {useSwipeBack} from './swipe-back';
 import {MorningCommand,morningEnabled,morningHours} from './morning';
@@ -21,7 +22,7 @@ const characterStyles:Record<Character,string>={sun:'Прямо и по делу
 const tones:Record<Tone,string>={gentle:'Бережно',direct:'Прямо',strict:'Жёстко'};
 const tabs={today:'Сегодня',tasks:'Задачи',profile:'Профиль'} as const;
 type Tab=keyof typeof tabs;
-type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'morning'|'shortcuts'|'intro'|'introTone';
+type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'backup'|'morning'|'shortcuts'|'intro'|'introTone';
 const art=(name:string)=>import.meta.env.BASE_URL+'art/'+name;
 function Mascot({size=108,character='sun',mood='normal',tone}:{size?:number;character?:Character;mood?:'normal'|'happy'|'calm'|'icon';tone?:Tone}){
  const expression=tone==='gentle'?'happy':tone==='strict'?'calm':tone==='direct'?'normal':mood;
@@ -30,12 +31,12 @@ function Mascot({size=108,character='sun',mood='normal',tone}:{size?:number;char
  return <span aria-hidden className={'mascot '+expression} data-character={character} data-tone={tone} style={{width:size,height:size}}>
  {character==='sun'?<><img className="rays" alt="" src={art('95-17448-img2.svg')}/><img className="face" alt="" src={art(face)}/></>:<img className="character-art" alt="" src={art(portrait)}/>}</span>;
 }
-const glyphs={today:<><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6m8-6v6M7 12h10M8 15h4"/></>,tasks:<><rect x="6" y="5" width="13" height="16" rx="2"/><path d="M9 5V3h6v2m-5 5h5m-5 4h5m-5 3h5"/></>,profile:<><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10" r="2"/><path d="M8 17c0-4 8-4 8 0"/></>,add:<path d="M12 5v14M5 12h14"/>,back:<path d="m15 6-6 6 6 6"/>,next:<path d="m9 6 6 6-6 6"/>,close:<path d="m6 6 12 12M6 18 18 6"/>,clock:<><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></>,bell:<><path d="M18 10a6 6 0 0 0-12 0c0 5-2 4-2 6h16c0-2-2-1-2-6M10 20h4"/></>,check:<path d="m5 12 5 5L19 7"/>,inbox:<><path d="M5 5h14l2 9v5H3v-5l2-9Z"/><path d="M4 13h4l2 3h4l2-3h4"/></>} as const;
+const glyphs={backup:<><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></>,today:<><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6m8-6v6M7 12h10M8 15h4"/></>,tasks:<><rect x="6" y="5" width="13" height="16" rx="2"/><path d="M9 5V3h6v2m-5 5h5m-5 4h5m-5 3h5"/></>,profile:<><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10" r="2"/><path d="M8 17c0-4 8-4 8 0"/></>,add:<path d="M12 5v14M5 12h14"/>,back:<path d="m15 6-6 6 6 6"/>,next:<path d="m9 6 6 6-6 6"/>,close:<path d="m6 6 12 12M6 18 18 6"/>,clock:<><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></>,bell:<><path d="M18 10a6 6 0 0 0-12 0c0 5-2 4-2 6h16c0-2-2-1-2-6M10 20h4"/></>,check:<path d="m5 12 5 5L19 7"/>,inbox:<><path d="M5 5h14l2 9v5H3v-5l2-9Z"/><path d="M4 13h4l2 3h4l2-3h4"/></>} as const;
 function Icon({name,size=21}:{name:keyof typeof glyphs;size?:number}){return <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">{glyphs[name]}</svg>}
 function Btn({children,onClick,variant='primary',disabled=false}:{children:React.ReactNode;onClick:()=>void;variant?:'primary'|'white'|'tertiary'|'soft';disabled?:boolean}){return <button className={'btn '+variant} onClick={onClick} disabled={disabled}>{children}</button>}
 function Header({title,back,close=false}:{title:string;back:()=>void;close?:boolean}){return <header className="inner-header"><button className="circle" aria-label={close?'Закрыть':'Назад'} onClick={back}><Icon name={close?'close':'back'}/></button><strong>{title}</strong></header>}
 function Row({title,sub,value,icon,onClick,selected}:{title:string;sub?:string;value?:string;icon?:keyof typeof glyphs;onClick:()=>void;selected?:boolean}){return <button className="row" aria-pressed={selected} onClick={onClick}>{icon&&<i><Icon name={icon}/></i>}<span className="row-label">{title}{sub&&<small>{sub}</small>}</span>{value&&<small>{value}</small>}<Icon name="next" size={16}/></button>}
-function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;signOut?:()=>Promise<void>;openLogin?:()=>void}){
+function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string;email?:string;registrationName?:unknown;signOut?:()=>Promise<void>;openLogin?:()=>void}){
  const [leaving,setLeaving]=useState(false);
  const [pushEndpoint,setPushEndpoint]=useState(()=>systemPushConfigured&&signOut?savedEndpoint(scope):null);
  const [pushBusy,setPushBusy]=useState(false),[pushResult,setPushResult]=useState(''),[pushError,setPushError]=useState(false);
@@ -44,7 +45,7 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  const [showPushNames,setShowPushNames]=useState(()=>{try{return localStorage.getItem(scope+':push-names')==='yes'}catch{return false}});
  const serialized=(op:()=>Promise<void>)=>{const job=queue.current.catch(()=>{}).then(op);queue.current=job;return job};
  const [initial]=useState(()=>{let raw:string|null=null;try{raw=localStorage.getItem(scope);return {state:raw?parse(raw):blank,raw:null}}catch{return {state:blank,raw}}});
- const [s,update]=useState<State>(initial.state);
+ const [s,update]=useState<State>(()=>({...initial.state,name:profileName(initial.state.name,registrationName,!!signOut)}));
  const [corrupt,setCorrupt]=useState(initial.raw);
  const [morningOn,setMorningOn]=useState(()=>morningEnabled(scope));
  const [settingsParent,setSettingsParent]=useState<'profile'|'notices'>('profile');
@@ -271,10 +272,10 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  {screen==='matrix'&&<><Header title="Задачи" back={()=>go('tasks')}/><Matrix tasks={s.tasks} edit={t=>edit(t)} completeTask={t=>update(p=>({...p,focus:p.focus?.id===t.id?null:p.focus,tasks:p.tasks.map(item=>item.id===t.id?{...item,done:!item.done}:item)}))}/></>}
  {screen==='inbox'&&<><Header title="Задачи" back={()=>go('tasks')}/><h1>Входящие</h1><p className="sub">Дела без даты. Открой задачу, чтобы поставить её в план.</p>{taskList(inbox)}<div className="bottom"><Btn onClick={()=>edit({...newTask('')},true,false)}>Добавить во входящие</Btn></div></>}
  {screen==='profile'&&<>
- <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{!s.name||s.name==='Пользователь'?(signOut?'Профиль':'Гость'):s.name}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} mood="happy"/></div>
+ <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{s.name||'Мой аккаунт'}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} mood="happy"/></div>
  <div className="two profile-tiles"><button className="card" onClick={()=>setScreen('notices')}><span aria-hidden className="material-round">{'\uE7F4'}</span><b>Уведомления</b><small>{s.history.length} в журнале</small></button><button className="card" onClick={()=>setScreen('tone')}><span aria-hidden className="material-round">{'\uE050'}</span><b>Тон</b><small>{tones[s.tone]}</small></button></div>
- <div className="profile-list"><Row title="Образы и голоса" icon="profile" value={characterNames[s.character]} onClick={()=>{setPreview('');setScreen('characters')}}/><Row title="Команды Siri" icon="today" onClick={()=>setScreen('shortcuts')}/><Row title="Тихие часы" icon="clock" value={s.quiet?'Включены':'Выкл.'} onClick={()=>openSettings('profile')}/><Row title="Экран блокировки" icon="bell" value={pushEndpoint&&pushEnv==='available'?'Включён':undefined} onClick={()=>openPush('profile')}/></div>
- <p className="local-note">{email?'Аккаунт: '+email+'. Задачи хранятся только в этом браузере.':'Задачи остаются в этом браузере. Вход не обязателен.'}</p>
+ <div className="profile-list"><Row title="Образы и голоса" icon="profile" value={characterNames[s.character]} onClick={()=>{setPreview('');setScreen('characters')}}/><Row title="Команды Siri" icon="today" onClick={()=>setScreen('shortcuts')}/><Row title="Тихие часы" icon="clock" value={s.quiet?'Включены':'Выкл.'} onClick={()=>openSettings('profile')}/><Row title="Экран блокировки" icon="bell" value={pushEndpoint&&pushEnv==='available'?'Включён':undefined} onClick={()=>openPush('profile')}/><Row title="Резервное копирование" icon="backup" onClick={()=>setScreen('backup')}/></div>
+ <p className="local-note">{email?'Задачи хранятся только в этом браузере.':'Задачи остаются в этом браузере. Вход не обязателен.'}</p>
  {openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}
  {signOut&&<Btn variant="tertiary" disabled={leaving||pushBusy} onClick={async()=>{setLeaving(true);try{if(pushEndpoint){await serialized(async()=>{await removePush(scope,pushEndpoint);lastSync.current='';systemScheduled.current.clear()});setPushEndpoint(null)}await signOut()}catch{setMessage('Не получилось выйти или отключить пуши на этом устройстве. Проверь интернет и попробуй снова.')}finally{setLeaving(false)}}}>Выйти из аккаунта</Btn>}
  </>}
@@ -308,9 +309,13 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  {pushError&&<p role="status">Изменения пока не передались серверу. Проверь интернет и снова открой KeepyAI.</p>}
  {pushResult&&<p role="status">{pushResult}</p>}
  </section>}{!systemPushConfigured&&<p className="card sample">Системные пуши в этой сборке не подключены.</p>}</>}
- {screen==='data'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Данные</h1><p className="sub">Задачи и настройки хранятся на этом устройстве. Сделай резервную копию перед сменой браузера.</p><div className="card settings"><label>Имя <input aria-label="Имя" maxLength={80} value={s.name} onChange={e=>save({name:e.target.value})}/></label></div><div className="bottom">
+ {screen==='data'&&<><Header title="Профиль" back={()=>go('profile')}/><AccountDetails name={s.name} email={email} authenticated={!!signOut} onSave={name=>{save({name});go('profile')}}/></>}
+ {screen==='backup'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Резервное копирование</h1>
+ <p className="sub">Скачай задачи и настройки в файл перед сменой браузера или устройства.</p>
+ <p className="local-note">Файл содержит личные данные. Храни его в надёжном месте. При восстановлении текущие задачи и настройки заменятся данными из файла.</p>
+ <div className="bottom">
  <Btn onClick={()=>{const u=URL.createObjectURL(new Blob([(corrupt??JSON.stringify(s,null,2))],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='KeepyAI-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}}>Скачать копию</Btn>
- <Btn variant="white" onClick={()=>file.current?.click()}>Восстановить из копии</Btn><input hidden ref={file} type="file" accept=".json,application/json" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{if(f.size>8000000)throw Error('Копия слишком большая');const next=parse(await f.text());if(window.confirm('Заменить текущие задачи и настройки данными из этой копии?')){setCorrupt(null);update(()=>next);setMessage('Копия восстановлена.')}}catch(err){setMessage(err instanceof Error?err.message:'Не удалось прочитать копию. Данные не изменены.')}}}/>
+ <Btn variant="white" onClick={()=>file.current?.click()}>Восстановить из копии</Btn><input hidden ref={file} type="file" accept=".json,application/json" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{if(f.size>8000000)throw Error('Копия слишком большая');const next=parse(await f.text());if(window.confirm('Заменить текущие задачи и настройки данными из этой копии?')){setCorrupt(null);update(previous=>({...next,name:signOut?previous.name:profileName(next.name,undefined,false)}));setMessage('Копия восстановлена.')}}catch(err){setMessage(err instanceof Error?err.message:'Не удалось прочитать копию. Данные не изменены.')}}}/>
  </div></>}
  {screen==='form'&&draft&&<TaskEditor draft={draft} phase={formPhase} setPhase={setPhase} setDraft={setDraft} tasks={s.tasks} onClose={closeForm} onSave={()=>{saveTask();if(!s.tasks.some(t=>t.id===draft.id)&&draft.title.trim()&&draft.minutes>=1)setMessage('Задача создана.')}} editing={s.tasks.some(t=>t.id===draft.id)} onStart={()=>{if(draft.title.trim()&&draft.minutes>=1){saveTask();start(draft)}}} onToggleDone={()=>{update(p=>({...p,focus:p.focus?.id===draft.id?null:p.focus,tasks:p.tasks.map(t=>t.id===draft.id?{...t,done:!t.done}:t)}));closeForm()}} onDelete={()=>{if(window.confirm('Удалить задачу «'+draft.title+'»?')){update(p=>({...p,focus:p.focus?.id===draft.id?null:p.focus,tasks:p.tasks.filter(t=>t.id!==draft.id)}));closeForm()}}}/>}
  {screen==='focus'&&s.focus&&focusTask&&<>
@@ -341,5 +346,5 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  {notice.task&&s.focus?.id!==notice.task&&<Btn variant="tertiary" onClick={()=>{const task=notice.task;update(p=>({...p,tasks:p.tasks.map(t=>t.id===task?{...t,snooze:Date.now()+900000}:t)}));setNotice(null)}}>Напомнить через 15 минут</Btn>}</section></div>}
  </div>
 }
-createRoot(document.getElementById('root')!).render(<AuthGate mascot={<Mascot size={128} mood="happy"/>} render={(session,signOut,openLogin)=>{const scope=session?key+':user:'+session.user.id:key;return <App key={scope} scope={scope} email={session?.user.email} signOut={signOut} openLogin={openLogin}/>}}/>);
+createRoot(document.getElementById('root')!).render(<AuthGate mascot={<Mascot size={128} mood="happy"/>} render={(session,signOut,openLogin)=>{const scope=session?key+':user:'+session.user.id:key;return <App key={scope} scope={scope} email={session?.user.email} registrationName={session?.user.user_metadata?.display_name} signOut={signOut} openLogin={openLogin}/>}}/>);
 if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>{navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js').catch(console.warn)});
