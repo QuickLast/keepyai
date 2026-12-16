@@ -38,12 +38,18 @@ self.addEventListener('fetch',event=>{
   })());
 });
 
+// A compact body budget. iOS may still show fewer characters depending on display settings.
+const PUSH_BODY_LIMIT=110;
+const PUSH_PRIVATE_BODY='Открой KeepyAI, чтобы посмотреть задачу.';
+const withinPushBudget=text=>Array.from(text).length<=PUSH_BODY_LIMIT;
+const fitTaskName=name=>withinPushBudget(name)?name:Array.from(name).slice(0,PUSH_BODY_LIMIT-1).join('')+'…';
 // iOS requires a visible notification for an incoming Web Push message.
 self.addEventListener('push',event=>event.waitUntil((async()=>{
   let payload={};
   try{payload=event.data?.json()??{}}catch{}
-  let body=typeof payload?.body==='string'&&payload.body.trim()
-    ?Array.from(payload.body.trim()).slice(0,220).join(''):'Открой KeepyAI, когда будет удобно.';
+  // Older queued notifications can still contain the display name prefix.
+  const line=typeof payload?.body==='string'?payload.body.trim().replace(/^(?:Солнце|Сова|Мопс):\s*/u,'').trim():'';
+  let body=line&&withinPushBudget(line)?line:PUSH_PRIVATE_BODY;
   const id=typeof payload?.id==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(payload.id)?payload.id:undefined;
   let title='KeepyAI';
   try{
@@ -51,7 +57,7 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
     const data=await (await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();
     const item=id&&data?.items?.[id];
     if(data?.hidden===true){
-      body='Открой KeepyAI, чтобы посмотреть задачу.';
+      body=PUSH_PRIVATE_BODY;
       if(id)title='Напоминание о задаче';
     }else if(item&&Number.isFinite(item.due)){
       const minutes=Math.ceil((item.due-Date.now())/60000);
@@ -60,10 +66,12 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       const returning=item.kind==='snoozed';
       const ahead=item.kind==='ahead'&&minutes>0;
       title=returning?'Напоминание после паузы':ahead?'Задача через '+n+' '+units:'Пора начать задачу';
-      const name=typeof item.name==='string'?Array.from(item.name.trim()).slice(0,50).join('').replace(/«/g,'„').replace(/»/g,'“'):'';
+      const name=typeof item.name==='string'?item.name.trim():'';
       if(name){
         const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':'Твоя задача';
-        body=Array.from(opening+' «'+name+'». '+body).slice(0,220).join('');
+        const quotedName=name.replace(/«/g,'„').replace(/»/g,'“');
+        const full=opening+' «'+quotedName+'». '+line;
+        body=line&&withinPushBudget(full)?full:fitTaskName(name);
       }
     }
   }catch{ /* Always show a user-visible push, even if local storage was cleared. */ }

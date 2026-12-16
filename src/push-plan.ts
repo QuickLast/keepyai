@@ -3,8 +3,7 @@ import {buildNudge} from './nudges.ts';
 
 export type PushReminder={id:string;at:string;body:string};
 export type PushContext={hidden:boolean;items:Record<string,{due:number;kind:'start'|'ahead'|'snoozed';name?:string}>};
-const who={sun:'Солнце',owl:'Сова',pug:'Мопс'} as const;
-export const systemPushBody=(s:State,body:string)=>s.privacy?'Открой KeepyAI, чтобы посмотреть задачу.':who[s.character]+': '+body;
+export const systemPushBody=(s:State,body:string)=>s.privacy?'Открой KeepyAI, чтобы посмотреть задачу.':body;
 export const taskStartMarker=(taskId:string,due:number,snooze?:number)=>'start:'+taskId+':'+due+':'+(snooze??0);
 
 function stableNumber(str:string){
@@ -29,8 +28,7 @@ export function planSystemPushes(s:State,now:number,showNames=false):{reminders:
   const reminder={id:systemPushId(marker),at:new Date(at).toISOString(),body:systemPushBody(s,n.body)};
   const kind=task.snooze!==undefined?'snoozed':at<due?'ahead':'start';
   const trimmed=task.title.replace(/[\s\u0000-\u001f\u007f]+/g,' ').trim();
-  const chars=Array.from(trimmed);
-  const name=chars.length>50?chars.slice(0,49).join('')+'…':trimmed;
+  const name=trimmed;
   result.push({reminder,item:{due,kind,...(name&&showNames&&!s.privacy?{name}:{})}});
  }
  const selected=result.sort((a,b)=>a.reminder.at.localeCompare(b.reminder.at)||a.reminder.id.localeCompare(b.reminder.id)).slice(0,20);

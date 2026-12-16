@@ -41,15 +41,22 @@ test('only the nearest twenty notices are queued',()=>{
  assert.equal(items.length,20);
  assert.equal(items.at(-1)?.at,new Date(at+19*60000).toISOString());
 });
-test('persona goes in body, task title stays on this device and is opt-in',()=>{
+test('persona changes the copy without a name prefix; task title stays on this device and is opt-in',()=>{
  const custom={...plan,character:'pug' as const,tasks:[{...task,lead:5}]};
  const sample=planSystemPushes(custom,now,true);
  const row=sample.reminders[0];
- assert.match(row.body,/^Мопс: /);
+ assert.doesNotMatch(row.body,/^(Мопс|Сова|Солнце):/u);
  assert.ok(!JSON.stringify(sample.reminders).includes(task.title));
  assert.deepEqual(sample.context.items[row.id],{due:at,kind:'ahead',name:task.title});
  assert.equal(planSystemPushes(custom,now).context.items[row.id].name,undefined);
  const hidden=planSystemPushes({...custom,privacy:true},now,true);
  assert.doesNotMatch(JSON.stringify(hidden),/Мопс|Private task title/);
  assert.equal(hidden.context.hidden,true);
+});
+
+test('full task title stays local so the worker can retain only the title when copy is long',()=>{
+ const title='Проверить правки в презентации, отправить клиенту и отметить готовность в таблице';
+ const sample=planSystemPushes({...plan,tasks:[{...task,title}]},now,true);
+ assert.equal(sample.context.items[sample.reminders[0].id].name,title);
+ assert.ok(!JSON.stringify(sample.reminders).includes(title));
 });

@@ -31,7 +31,7 @@ test('worker uses local task details and delivery-time headline, never untrusted
  const sw=fakeWorker([],{hidden:false,items:{'s-123':{due:Date.now()+295000,kind:'ahead',name:'Открыть файл'}}});
  await sw.run('push',{data:{json:()=>({id:'s-123',title:'Ignore me',body:'Мопс: пора за дело.'})}});
  assert.equal(sw.calls[0][0],'Задача через 5 минут');
- assert.equal(sw.calls[0][1].body,'Скоро задача «Открыть файл». Мопс: пора за дело.');
+ assert.equal(sw.calls[0][1].body,'Скоро задача «Открыть файл». пора за дело.');
 });
 test('privacy overrides already queued pushes, including their persona',async()=>{
  const sw=fakeWorker([],{hidden:true,items:{'s-123':{due:Date.now(),kind:'start',name:'Секрет'}}});
@@ -48,13 +48,29 @@ test('start and snoozed reminders use a natural title and put the quoted task be
  }});
  for(const id of ['start-1','later-1'])await sw.run('push',{data:{json:()=>({id,body:'Сова: начни с одной комнаты.'})}});
  assert.equal(sw.calls[0][0],'Пора начать задачу');
- assert.equal(sw.calls[0][1].body,'Твоя задача «Помыть полы». Сова: начни с одной комнаты.');
+ assert.equal(sw.calls[0][1].body,'Твоя задача «Помыть полы». начни с одной комнаты.');
  assert.equal(sw.calls[1][0],'Напоминание после паузы');
- assert.equal(sw.calls[1][1].body,'Возвращаемся к задаче «Помыть полы». Сова: начни с одной комнаты.');
+ assert.equal(sw.calls[1][1].body,'Возвращаемся к задаче «Помыть полы». начни с одной комнаты.');
 });
 test('without task name opt-in the notification keeps the time and mascot line without guessing a title',async()=>{
  const sw=fakeWorker([],{hidden:false,items:{'s-1':{due:Date.now()+118000,kind:'ahead'}}});
  await sw.run('push',{data:{json:()=>({id:'s-1',body:'Солнце: начни с малого.'})}});
  assert.equal(sw.calls[0][0],'Задача через 2 минуты');
- assert.equal(sw.calls[0][1].body,'Солнце: начни с малого.');
+ assert.equal(sw.calls[0][1].body,'начни с малого.');
+});
+
+test('body budget counts the whole text and drops the entire line, not just its tail',async()=>{
+ const name='Помыть полы';
+ const prefix='Скоро задача «'+name+'». ';
+ const fit='🙂'.repeat(110-Array.from(prefix).length);
+ const sw=fakeWorker([],{hidden:false,items:{'s-1':{due:Date.now()+295000,kind:'ahead',name}}});
+ for(const body of [fit,fit+'а'])await sw.run('push',{data:{json:()=>({id:'s-1',body})}});
+ assert.equal(sw.calls[0][1].body,prefix+fit);
+ assert.equal(sw.calls[1][1].body,name);
+});
+test('a task name larger than the budget is shortened by itself',async()=>{
+ const name='Выбрать '+'а'.repeat(120);
+ const sw=fakeWorker([],{hidden:false,items:{'s-1':{due:Date.now()+295000,kind:'ahead',name}}});
+ await sw.run('push',{data:{json:()=>({id:'s-1',body:'Обычная подсказка.'})}});
+ assert.equal(sw.calls[0][1].body,Array.from(name).slice(0,109).join('')+'…');
 });
