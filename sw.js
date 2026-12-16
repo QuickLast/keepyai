@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-b733e8c7c4068cb6';
+const VERSION='keepi-shell-a72bb93e43cd9d04';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -42,10 +42,26 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>event.waitUntil((async()=>{
   let payload={};
   try{payload=event.data?.json()??{}}catch{}
-  const body=typeof payload?.body==='string'&&payload.body.trim()
+  let body=typeof payload?.body==='string'&&payload.body.trim()
     ?Array.from(payload.body.trim()).slice(0,220).join(''):'Открой KeepyAI, когда будет удобно.';
-  const tag=typeof payload?.id==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(payload.id)?'keepyai:'+payload.id:undefined;
-  await self.registration.showNotification('KeepyAI',{body,tag,icon:'./icon-192.png'});
+  const id=typeof payload?.id==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(payload.id)?payload.id:undefined;
+  let title='KeepyAI';
+  try{
+    const scope=self.registration.scope;
+    const data=await (await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();
+    const item=id&&data?.items?.[id];
+    if(data?.hidden===true){
+      body='Открой KeepyAI, чтобы посмотреть задачу.';
+      if(id)title='Напоминание о задаче';
+    }else if(item&&Number.isFinite(item.due)){
+      const minutes=Math.ceil((item.due-Date.now())/60000);
+      const n=Math.max(1,minutes);
+      const units=n%100>=11&&n%100<=14?'минут':n%10===1?'минуту':n%10>=2&&n%10<=4?'минуты':'минут';
+      title=item.kind==='snoozed'?'Напоминание после паузы':item.kind==='ahead'&&minutes>0?'Задача через '+n+' '+units:'Пора начать задачу';
+      if(typeof item.name==='string'&&item.name)body=Array.from(item.name+' · '+body).slice(0,220).join('');
+    }
+  }catch{ /* Always show a user-visible push, even if local storage was cleared. */ }
+  await self.registration.showNotification(title,{body,tag:id?'keepyai:'+id:undefined,icon:'./icon-192.png'});
 })()));
 self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
   event.notification.close();
