@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-3f8cd72346996b66';
+const VERSION='keepi-shell-2ba3ac837f39039c';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -66,7 +66,7 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       const units=n%100>=11&&n%100<=14?'минут':n%10===1?'минуту':n%10>=2&&n%10<=4?'минуты':'минут';
       const returning=item.kind==='snoozed';
       const ahead=item.kind==='ahead'&&minutes>0;
-      title=returning?'Напоминание после паузы':ahead?'Задача через '+n+' '+units:'Пора начать задачу';
+      title=returning?'Ты просил напомнить через 15 минут':ahead?'Задача через '+n+' '+units:'Пора начать задачу';
       const name=typeof item.name==='string'?item.name.trim():'';
       if(name){
         const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':'Твоя задача';
