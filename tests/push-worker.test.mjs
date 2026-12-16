@@ -48,7 +48,7 @@ test('start and snoozed reminders use a natural title and put the quoted task be
  }});
  for(const id of ['start-1','later-1'])await sw.run('push',{data:{json:()=>({id,body:'Сова: начни с одной комнаты.'})}});
  assert.equal(sw.calls[0][0],'Пора начать задачу');
- assert.equal(sw.calls[0][1].body,'Пора начать задачу «Помыть полы». Сова: начни с одной комнаты.');
+ assert.equal(sw.calls[0][1].body,'Твоя задача «Помыть полы». Сова: начни с одной комнаты.');
  assert.equal(sw.calls[1][0],'Напоминание после паузы');
  assert.equal(sw.calls[1][1].body,'Возвращаемся к задаче «Помыть полы». Сова: начни с одной комнаты.');
 });

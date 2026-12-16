@@ -62,7 +62,7 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       title=returning?'Напоминание после паузы':ahead?'Задача через '+n+' '+units:'Пора начать задачу';
       const name=typeof item.name==='string'?Array.from(item.name.trim()).slice(0,50).join('').replace(/«/g,'„').replace(/»/g,'“'):'';
       if(name){
-        const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':'Пора начать задачу';
+        const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':'Твоя задача';
         body=Array.from(opening+' «'+name+'». '+body).slice(0,220).join('');
       }
     }
