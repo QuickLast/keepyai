@@ -32,11 +32,13 @@
 .te-chip-scroll button[aria-pressed=true]{background:var(--te-accent);color:white;font-weight:650}
 .te-wheel{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:6px;border-radius:24px;background:var(--te-card);text-align:center;padding:8px 22%;font-variant-numeric:tabular-nums}
 .te-selection{position:absolute;inset:auto 12px 50%;height:42px;transform:translateY(50%);border-radius:12px;background:#efeeed;pointer-events:none}
-.te-time-column{position:relative;display:grid;grid-template-rows:repeat(2,32px) 42px repeat(2,32px);width:100%;touch-action:none}
-.te-time-column button,.te-time-column input{padding:0;text-align:center;border-radius:8px;background:transparent;border:0;font-size:20px;line-height:1;width:100%}
-.te-time-column button{color:var(--te-muted)}
-.te-time-column button:first-child,.te-time-column button:last-child{font-size:17px}
-.te-time-column input,.te-wheel>b{z-index:1;font-size:24px;font-weight:700}
+.te-time-column{--wheel-row:36px;position:relative;display:block;height:180px;width:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;scroll-snap-type:y mandatory;padding-block:calc(var(--wheel-row)*2);font-variant-numeric:tabular-nums;user-select:none;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.te-time-column::-webkit-scrollbar{display:none}
+.te-time-tick{height:var(--wheel-row);display:grid;place-items:center;scroll-snap-align:center;font-size:19px;color:var(--te-muted);cursor:pointer}
+.te-time-tick[data-active=true],.te-wheel>b{z-index:1;font-size:24px;font-weight:700;color:var(--te-ink)}
+.te-time-column:focus-visible{outline:none}
+@media(prefers-reduced-motion:reduce){.te-time-column{scroll-behavior:auto}}
+
 .te-utilities{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .te-utilities span{margin-right:auto}
 .te-utilities button{min-height:44px;padding:0 6px}

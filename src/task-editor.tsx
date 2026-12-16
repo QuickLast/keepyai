@@ -2,8 +2,8 @@ import {TaskColorPicker,TaskColorTrigger} from './task-color-picker';
 import {taskAccent} from './task-color';
 import type {CSSProperties} from 'react';
 import {PriorityPicker} from './matrix';
-import { useId, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { day, id, minutesText } from './model';
 import type { Task, TaskIcon } from './model';
 import { TaskGlyph } from './task-icons';
@@ -15,10 +15,6 @@ type Props={draft:Task;phase:Phase;setPhase:(p:Phase)=>void;setDraft:(t:Task)=>v
 const icons:[TaskIcon,string][]=[['task','Дело'],['presentation','Презентация'],['mail','Почта'],['workout','Тренировка'],['read','Чтение'],['home','Дом']];
 const dateFormatter=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
 const pad=(n:number)=>String(n).padStart(2,'0');
-// iPadOS desktop mode reports a Mac UA but keeps its multi-touch hardware.
-const usesNativeTime=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||
- (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const modulo=(n:number,limit:number)=>(n%limit+limit)%limit;
 
 function dateLabel(value:string){
  if(!value)return 'Без даты';
@@ -27,30 +23,42 @@ function dateLabel(value:string){
  return (value===day()?'Сегодня, ':'')+dateFormatter.format(parsed);
 }
 
-function TimeColumn({value,max,label,step,change}:{value:number;max:number;label:string;step:number;change:(n:number)=>void}){
- const [raw,setRaw]=useState<string|null>(null);
- const drag=useRef<{x:number;y:number}|null>(null);
- const clicked=useRef(false);
- const adjust=(by:number)=>{setRaw(null);change(modulo(value+by,max+1))};
- function key(e:KeyboardEvent<HTMLInputElement>){
-  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();adjust(e.key==='ArrowUp'?1:-1)}
-  if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();e.currentTarget.blur()}
- }
- function pointerUp(e:PointerEvent<HTMLDivElement>){
-  const first=drag.current;drag.current=null;
-  if(!first||e.pointerType==='mouse')return;
-  const delta=first.y-e.clientY;
-  if(Math.abs(delta)>20&&Math.abs(delta)>Math.abs(first.x-e.clientX)){
-   adjust(Math.sign(delta)*Math.max(1,Math.min(5,Math.round(Math.abs(delta)/36)))*step);
-   clicked.current=true;
-   window.setTimeout(()=>{clicked.current=false},400);
+const wheelRow=36;
+function TimeColumn({value,max,label,change}:{value:number;max:number;label:string;change:(n:number)=>void}){
+ const column=useRef<HTMLDivElement>(null);
+ const selected=useRef(value);
+ const skipInitialScroll=useRef(false);
+ useLayoutEffect(()=>{
+  if(!column.current)return;
+  // Realign only when time is entered manually or reset, not during the scroll itself.
+  if(!skipInitialScroll.current||selected.current!==value){
+   selected.current=value;
+   column.current.scrollTop=value*wheelRow;
+   skipInitialScroll.current=true;
   }
+ },[value]);
+ const clamp=(n:number)=>Math.min(max,Math.max(0,n));
+ const choose=(n:number,animate:boolean)=>{
+  n=clamp(n);
+  const el=column.current;
+  if(!el)return;
+  if(!animate){
+   // Keyboard selection is immediate and exact, even while a touch scroll is settling.
+   selected.current=n;el.scrollTop=n*wheelRow;
+   change(n);
+  }else if(Math.abs(el.scrollTop-n*wheelRow)>.5&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   el.scrollTo({top:n*wheelRow,behavior:'smooth'});
+  }else choose(n,false);
+ };
+ function key(e:KeyboardEvent<HTMLDivElement>){
+  const next={ArrowUp:value+1,ArrowDown:value-1,PageUp:value+5,PageDown:value-5,Home:0,End:max}[e.key];
+  if(next!==undefined){e.preventDefault();choose(next,false)}
  }
- return <div className="te-time-column" onPointerDown={e=>{drag.current={x:e.clientX,y:e.clientY}}} onPointerCancel={()=>{drag.current=null}} onPointerUp={pointerUp}>
-  {[-2,-1,0,1,2].map(n=>n===0?<input key={n} role="spinbutton" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} inputMode="numeric" pattern="[0-9]*" maxLength={2} value={raw??pad(value)}
-   onChange={e=>{const v=e.target.value.replace(/\D/g,'').slice(0,2);setRaw(v);if(v&&+v<=max)change(+v)}}
-   onFocus={e=>e.currentTarget.select()} onBlur={()=>setRaw(null)} onKeyDown={key}/>
-  :<button type="button" key={n} tabIndex={-1} aria-label={label+' '+pad(modulo(value+n*step,max+1))} onClick={()=>{if(!clicked.current)adjust(n*step)}}>{pad(modulo(value+n*step,max+1))}</button>)}
+ return <div ref={column} className="te-time-column" role="spinbutton" tabIndex={0} aria-label={label}
+  aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={pad(value)} onKeyDown={key}
+  onScroll={e=>{const n=clamp(Math.round(e.currentTarget.scrollTop/wheelRow));if(n!==selected.current){selected.current=n;change(n)}}}>
+  {Array.from({length:max+1},(_,n)=><div key={n} className="te-time-tick" aria-hidden="true"
+   data-active={n===value} onClick={()=>choose(n,true)}>{pad(n)}</div>)}
  </div>
 }
 
@@ -70,7 +78,6 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
   const {snooze:_discard,...rest}=t;
   setDraft({...rest,id:id(),done:false,steps:t.steps.map(x=>({...x,done:false}))});go(2);
  };
- const nativeTime=usesNativeTime();
  const [hours=0,mins=0]=draft.time.split(':').map(Number);
  const setTime=(h:number,m:number)=>update({time:pad(h)+':'+pad(m)});
  const planned=!!(draft.date&&draft.time);
@@ -107,11 +114,10 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
   {phase===1&&<>
    <div className="te-group"><h3>День</h3><div className="te-chip-scroll" role="group" aria-label="День">{options.map(d=><button type="button" key={d} aria-pressed={draft.date===d} onClick={()=>update({date:d})}>{dateLabel(d)}</button>)}<button type="button" aria-expanded={open==='date'} onClick={()=>toggle('date')}>Другой день</button><button type="button" aria-pressed={!draft.date} onClick={()=>update({date:'',time:''})}>Без даты</button></div>
    {open==='date'&&<label className="te-inline"><span>Дата</span><input type="date" value={draft.date} onChange={e=>update({date:e.target.value,...(e.target.value?{}:{time:''})})}/></label>}</div>
-   <div className="te-group"><div className="te-label"><h3>Начало</h3>{!nativeTime&&<span>24 ч</span>}</div>
-   {draft.date?(nativeTime?<><label className="te-inline te-native-time"><span>{draft.time?'Время':'Выбрать время'}</span><input type="time" aria-label="Начало" value={draft.time} step={60} onChange={e=>update({time:e.currentTarget.value})}/></label>
-   <div className="te-utilities"><span>{draft.time?'':'Время не выбрано'}</span>{draft.time&&<button type="button" onClick={()=>update({time:''})}>Сбросить</button>}</div></>:<><div className="te-wheel" role="group" aria-label="Начало"><div className="te-selection" aria-hidden="true"/><TimeColumn value={hours} max={23} label="Часы" step={1} change={h=>setTime(h,mins)}/><b aria-hidden="true">:</b><TimeColumn value={mins} max={59} label="Минуты" step={5} change={m=>setTime(hours,m)}/></div>
+   <div className="te-group"><div className="te-label"><h3>Начало</h3><span>24 ч</span></div>
+   {draft.date?<><div className="te-wheel" role="group" aria-label="Начало"><div className="te-selection" aria-hidden="true"/><TimeColumn value={hours} max={23} label="Часы" change={h=>setTime(h,mins)}/><b aria-hidden="true">:</b><TimeColumn value={mins} max={59} label="Минуты" change={m=>setTime(hours,m)}/></div>
    <div className="te-utilities"><span>{!draft.time?'Время не выбрано':''}</span><button type="button" aria-expanded={open==='time'} onClick={()=>toggle('time')}>Ввести время</button>{draft.time&&<button type="button" onClick={()=>update({time:''})}>Сбросить</button>}</div>
-   {open==='time'&&<label className="te-inline"><span>Начало</span><input type="time" aria-label="Начало" value={draft.time} onChange={e=>update({time:e.target.value})}/></label>}</>):<p className="te-note">Без даты задача попадёт во входящие.</p>}</div>
+   {open==='time'&&<label className="te-inline"><span>Начало</span><input type="time" aria-label="Начало" step={60} value={draft.time} onChange={e=>update({time:e.target.value})}/></label>}</>:<p className="te-note">Без даты задача попадёт во входящие.</p>}</div>
    <div className="te-group"><div className="te-label"><h3>Длительность</h3><span>Обязательно</span></div>
     <div className="te-chip-scroll" role="group" aria-label="Длительность">{[15,30,45,60].map(n=><button type="button" key={n} aria-pressed={draft.minutes===n} onClick={()=>update({minutes:n})}>{minutesText(n)}</button>)}<button type="button" aria-expanded={open==='duration'} onClick={()=>toggle('duration')}>Своя</button></div>
     {open==='duration'&&<label className="te-inline"><span>Минуты</span><input type="number" aria-label="Длительность" min={1} max={720} step={1} inputMode="numeric" value={draft.minutes||''} onChange={e=>update({minutes:Math.min(720,Math.max(0,Math.floor(+e.target.value)))})}/></label>}
