@@ -36,3 +36,6 @@
 @keyframes keepy-owl-nod{0%,100%{rotate:0deg}50%{rotate:3deg}}
 @keyframes keepy-pug-look{0%,100%{scale:1}60%{scale:1 .97}}
 @media(prefers-reduced-motion:reduce){.screen-focus .mascot[data-character] .face,.nudge .mascot[data-character] .character-art{animation:none!important}}
+.push-settings{margin-top:16px;padding:16px;display:grid;gap:12px}
+.push-settings h3,.push-settings p{margin:0}
+.push-settings p{font-size:.875rem;line-height:1.45;color:var(--muted,#656568)}

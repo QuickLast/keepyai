@@ -3,6 +3,8 @@ import {createRoot} from 'react-dom/client';
 import {blank,key,parse,day,id,remaining,formatTimer,minutesText,newTask,quietAt,type State,type Task,type Tone,type Character,type Notice} from './model';
 import {buildNudge,type NudgeEvent} from './nudges';
 import {AuthGate} from './auth';
+import {scheduledPushes,systemPushId,taskStartMarker} from './push-plan';
+import {systemPushConfigured,pushEnvironment,callPush,savedEndpoint,subscribePush,removePush} from './push';
 import './style.css';
 const characterNames:Record<Character,string>={sun:'Солнце',owl:'Сова',pug:'Мопс'};
 const characterStyles:Record<Character,string>={sun:'Прямо и по делу',owl:'Спокойно и вдумчиво',pug:'Сухо, но с теплом'};
@@ -23,6 +25,11 @@ function Header({title,back,close=false}:{title:string;back:()=>void;close?:bool
 function Row({title,sub,value,icon,onClick}:{title:string;sub?:string;value?:string;icon?:keyof typeof glyphs;onClick:()=>void}){return <button className="row" onClick={onClick}>{icon&&<i><Icon name={icon}/></i>}<span className="row-label">{title}{sub&&<small>{sub}</small>}</span>{value&&<small>{value}</small>}<Icon name="next" size={16}/></button>}
 function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;signOut?:()=>Promise<void>;openLogin?:()=>void}){
  const [leaving,setLeaving]=useState(false);
+ const [pushEndpoint,setPushEndpoint]=useState(()=>systemPushConfigured&&signOut?savedEndpoint(scope):null);
+ const [pushBusy,setPushBusy]=useState(false),[pushResult,setPushResult]=useState(''),[pushError,setPushError]=useState(false);
+ const [pushEnv,setPushEnv]=useState(pushEnvironment);
+ const queue=useRef<Promise<void>>(Promise.resolve()), lastSync=useRef(''), systemScheduled=useRef(new Set<string>());
+ const serialized=(op:()=>Promise<void>)=>{const job=queue.current.catch(()=>{}).then(op);queue.current=job;return job};
  const [initial]=useState(()=>{let raw:string|null=null;try{raw=localStorage.getItem(scope);return {state:raw?parse(raw):blank,raw:null}}catch{return {state:blank,raw}}});
  const [s,update]=useState<State>(initial.state);
  const [corrupt,setCorrupt]=useState(initial.raw);
@@ -34,6 +41,60 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  const stage=useRef<HTMLElement>(null), dialogRef=useRef<HTMLElement>(null);
  const returnFocus=useRef<HTMLElement|null>(null), firstScreen=useRef(true);
  const isNoticeOpen=notice!==null;
+ const syncPush=async(endpoint:string,state:State)=>{
+   const reminders=scheduledPushes(state,Date.now());
+   const fingerprint=JSON.stringify([endpoint,reminders]);
+   if(lastSync.current===fingerprint)return;
+   await callPush({action:'sync',endpoint,reminders});lastSync.current=fingerprint;systemScheduled.current=new Set(reminders.map(r=>r.id));
+ };
+ useEffect(()=>{
+   if(!pushEndpoint||leaving||corrupt!==null||!systemPushConfigured)return;
+   let stale=false;
+   const refresh=()=>{
+     setPushEnv(pushEnvironment());
+     serialized(async()=>{
+       if(stale)return;
+       try{
+         await syncPush(pushEndpoint,s);
+         if(!stale)setPushError(false);
+       }catch{if(!stale)setPushError(true)}
+     }).catch(()=>{});
+   };
+   refresh();
+   window.addEventListener('online',refresh);window.addEventListener('focus',refresh);
+   return()=>{stale=true;window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh)};
+ },[pushEndpoint,s,leaving,corrupt]);
+ useEffect(()=>{
+   const refresh=()=>setPushEnv(pushEnvironment());window.addEventListener('focus',refresh);
+   return()=>window.removeEventListener('focus',refresh);
+ },[]);
+ const enableSystemPush=async()=>{
+   setPushBusy(true);setPushResult('');
+   try{
+     const endpoint=await subscribePush(scope);
+     setPushEndpoint(endpoint);setPushResult('Системные уведомления включены на этом устройстве.');
+   }catch(error){setPushResult(error instanceof Error?error.message:'Не удалось включить уведомления.')}
+   finally{setPushEnv(pushEnvironment());setPushBusy(false)}
+ };
+ const disableSystemPush=async()=>{
+   if(!pushEndpoint)return;
+   setPushBusy(true);setPushResult('');
+   try{
+     await serialized(async()=>{await removePush(scope,pushEndpoint);lastSync.current='';systemScheduled.current.clear()});
+     setPushEndpoint(null);setPushError(false);setPushResult('Системные уведомления выключены.');
+   }catch(error){setPushResult(error instanceof Error?error.message:'Не удалось выключить уведомления.')}
+   finally{setPushBusy(false)}
+ };
+ const testSystemPush=async()=>{
+   if(!pushEndpoint)return;
+   setPushBusy(true);setPushResult('');
+   try{
+     const sample=buildNudge({event:'start',character:s.character,tone:s.tone,title:'',privacy:s.privacy?'hidden':'full'});
+     await serialized(async()=>{await callPush({action:'test',endpoint:pushEndpoint,body:sample.body})});
+     setPushResult('Тестовый пуш отправлен. Проверь Центр уведомлений или экран блокировки.');
+   }catch(error){setPushResult(error instanceof Error?error.message:'Не удалось отправить тестовый пуш.')}
+   finally{setPushBusy(false)}
+ };
  const save=(change:Partial<State>)=>update(prev=>({...prev,...change}));
  useEffect(()=>{if(corrupt!==null)return;try{localStorage.setItem(scope,JSON.stringify(s));setStorageError(false)}catch{setStorageError(true)}},[s,corrupt,scope]);
  useEffect(()=>{const poll=()=>setNow(Date.now());const t=setInterval(poll,500);window.addEventListener('focus',poll);document.addEventListener('visibilitychange',poll);return()=>{clearInterval(t);window.removeEventListener('focus',poll);document.removeEventListener('visibilitychange',poll)}},[]);
@@ -94,12 +155,13 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
    for(const t of s.tasks){
      if(t.done||!t.date||!t.time||t.lead===null||t.id===s.focus?.id)continue;
      const due=+new Date(t.date+'T'+t.time);
-     const dueMarker=t.id+':'+due+':'+(t.snooze??0);
+     const startMarker=taskStartMarker(t.id,due,t.snooze);
+     const dueMarker=startMarker.slice(6);
      if(!Number.isFinite(due))continue;
-     if(now>=(t.snooze??due-t.lead*60000)&&now<Math.max(due,t.snooze??due)+600000&&!s.seen.includes('start:'+dueMarker)){emit(t,'start','start:'+dueMarker);break}
+     if(now>=(t.snooze??due-t.lead*60000)&&now<Math.max(due,t.snooze??due)+600000&&!s.seen.includes(startMarker)&&(!pushEndpoint||pushError||pushEnv!=='available'||!systemScheduled.current.has(systemPushId(startMarker)))){emit(t,'start',startMarker);break}
      if(now>=Math.max(due,t.snooze??due)+600000&&now<due+24*3600000&&!s.seen.includes('overdue:'+dueMarker)){emit(t,'overdue','overdue:'+dueMarker);break}
    }
- },[now,s,notice,left,focusTask]);
+ },[now,s,notice,left,focusTask,pushEndpoint,pushError,pushEnv]);
  const gallery=(c:Character=s.character,t:Tone=s.tone)=>buildNudge({event:'start',tone:t,character:c,title:'Доделать презентацию',step:'Открыть файл',privacy:'full',seed:Date.now()}).body;
  const progress=(total:number,done:number)=><div className="progress" style={{'--progress':String(total?done/total*100:0)+'%'} as React.CSSProperties}><span>{done}/{total}</span></div>;
  const showDate=new Intl.DateTimeFormat('ru',{weekday:'long',day:'numeric',month:'long'}).format(new Date(scheduleDay+'T12:00:00'));
@@ -133,7 +195,7 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  <div className="profile-list"><Row title="Образы и голоса" icon="profile" value={characterNames[s.character]} onClick={()=>{setPreview('');setScreen('characters')}}/><Row title="Напоминания и тихие часы" icon="clock" value={s.quiet?'Тихие часы вкл.':undefined} onClick={()=>setScreen('reminderSettings')}/><Row title="Резервная копия" icon="inbox" onClick={()=>setScreen('data')}/></div>
  <p className="local-note">{email?'Аккаунт: '+email+'. Задачи хранятся только в этом браузере.':'Задачи остаются в этом браузере. Вход не обязателен.'}</p>
  {openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}
- {signOut&&<Btn variant="tertiary" disabled={leaving} onClick={async()=>{setLeaving(true);try{await signOut()}catch{setMessage('Не получилось выйти. Проверь интернет и попробуй снова.')}finally{setLeaving(false)}}}>Выйти из аккаунта</Btn>}
+ {signOut&&<Btn variant="tertiary" disabled={leaving||pushBusy} onClick={async()=>{setLeaving(true);try{if(pushEndpoint){await serialized(async()=>{await removePush(scope,pushEndpoint);lastSync.current='';systemScheduled.current.clear()});setPushEndpoint(null)}await signOut()}catch{setMessage('Не получилось выйти или отключить пуши на этом устройстве. Проверь интернет и попробуй снова.')}finally{setLeaving(false)}}}>Выйти из аккаунта</Btn>}
  </>}
  {screen==='characters'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Образы и голоса</h1><p className="sub">Голос здесь — стиль текста, не озвучка. Частота напоминаний останется прежней.</p><div className="characters">
  {(Object.keys(characterNames) as Character[]).map(c=><button className={'card character-card '+(s.character===c?'chosen':'')} key={c} aria-pressed={s.character===c} onClick={()=>{save({character:c});setPreview(gallery(c))}}><span className={'portrait '+c}><Mascot size={74} character={c} mood="icon"/></span><span><b>{characterNames[c]}</b><small>{characterStyles[c]}</small></span>{s.character===c?<Icon name="check"/>:<Icon name="next"/>}</button>)}
@@ -144,12 +206,21 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  <div className="bottom"><Btn onClick={()=>go('profile')}>Готово</Btn></div></>}
  {screen==='notices'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Уведомления</h1><div className="card"><Row title="Настройки и проверка" icon="bell" onClick={()=>setScreen('reminderSettings')}/></div><h3>Последние напоминания</h3>
  {s.history.length?s.history.map((n)=><button className="card history" key={n.id+n.at} onClick={()=>{const t=s.tasks.find(t=>t.id===n.task);if(t)edit(t)}}><Mascot size={38} character={n.character}/><span><b>{n.title}</b><p>{n.body}</p></span><small>{new Date(n.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}</small></button>):<p className="sub">Здесь появятся подсказки, которые Кипи уже показал.</p>}</>}
- {screen==='reminderSettings'&&<><Header title="Уведомления" back={()=>setScreen('notices')}/><h1 className="smaller">Настройки</h1><p className="sub">Работают внутри открытого KeepyAI. Когда приложение закрыто, системные пуши пока не приходят.</p><div className="card settings">
+ {screen==='reminderSettings'&&<><Header title="Уведомления" back={()=>setScreen('notices')}/><h1 className="smaller">Настройки</h1><p className="sub">{systemPushConfigured?'Настрой напоминания в KeepyAI и на экране блокировки.':'Напоминания пока работают внутри открытого KeepyAI.'}</p><div className="card settings">
  <label><span>Напоминать о задачах</span><input type="checkbox" checked={s.notifications} onChange={e=>save({notifications:e.target.checked})}/></label>
  <label><span>Скрывать детали задач</span><input type="checkbox" checked={s.privacy} onChange={e=>save({privacy:e.target.checked})}/></label>
  <label><span>Тихие часы</span><input type="checkbox" checked={s.quiet} onChange={e=>save({quiet:e.target.checked})}/></label>
  {s.quiet&&<><label>С <input aria-label="Тихие часы с" type="time" value={s.quietStart} onChange={e=>e.target.value&&save({quietStart:e.target.value})}/></label><label>До <input aria-label="Тихие часы до" type="time" value={s.quietEnd} onChange={e=>e.target.value&&save({quietEnd:e.target.value})}/></label></>}
- </div><div className="bottom"><Btn onClick={()=>{const example=lead??{...newTask(),title:'Доделать презентацию'};const n=buildNudge({event:'start',tone:s.tone,character:s.character,title:example.title,privacy:s.privacy?'hidden':'full',seed:Date.now()});setNotice({...n,task:'',at:Date.now(),character:s.character})}}>Показать пример</Btn></div></>}
+ </div>{systemPushConfigured&&<section className="card push-settings" aria-label="Системные уведомления">
+ <h3>На экране блокировки</h3>
+ {!signOut?<><p>Войди в аккаунт, чтобы получать пуши, когда KeepyAI закрыт.</p>{openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}</>
+ :pushEnv==='install'?<p>В Safari нажми «Поделиться» → «На экран Домой». Затем открой KeepyAI с иконки и включи уведомления здесь.</p>
+ :pushEnv==='unsupported'?<p>Этот браузер не поддерживает системные уведомления. Для iPhone нужна iOS 16.4 или новее.</p>
+ :<><p>{pushEnv==='denied'?'Уведомления запрещены. Разреши их в системных настройках KeepyAI.':'На это устройство придут напоминания о старте задач на ближайшие 7 дней. Названия задач не отправляются.'}</p>
+ {pushEndpoint?<><Btn disabled={pushBusy||pushEnv==='denied'} onClick={testSystemPush}>Отправить тестовый пуш</Btn><Btn variant="tertiary" disabled={pushBusy} onClick={disableSystemPush}>Выключить на этом устройстве</Btn></>:<Btn disabled={pushBusy||pushEnv==='denied'} onClick={enableSystemPush}>Включить системные уведомления</Btn>}</>}
+ {pushError&&<p role="status">Изменения пока не передались серверу. Проверь интернет и снова открой KeepyAI.</p>}
+ {pushResult&&<p role="status">{pushResult}</p>}
+ </section>}<div className="bottom"><Btn onClick={()=>{const example=lead??{...newTask(),title:'Доделать презентацию'};const n=buildNudge({event:'start',tone:s.tone,character:s.character,title:example.title,privacy:s.privacy?'hidden':'full',seed:Date.now()});setNotice({...n,task:'',at:Date.now(),character:s.character})}}>Показать пример</Btn></div></>}
  {screen==='data'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Данные</h1><p className="sub">Задачи и настройки хранятся на этом устройстве. Копия пригодится, если сменишь браузер или адрес приложения.</p><div className="card settings"><label>Имя <input aria-label="Имя" maxLength={80} value={s.name} onChange={e=>save({name:e.target.value})}/></label></div><div className="bottom">
  <Btn onClick={()=>{const u=URL.createObjectURL(new Blob([(corrupt??JSON.stringify(s,null,2))],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='KeepyAI-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}}>Скачать копию</Btn>
  <Btn variant="white" onClick={()=>file.current?.click()}>Восстановить из копии</Btn><input hidden ref={file} type="file" accept=".json,application/json" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{if(f.size>8000000)throw Error('Копия слишком большая');const next=parse(await f.text());if(window.confirm('Заменить текущие задачи и настройки данными из этой копии?')){setCorrupt(null);update(()=>next);setMessage('Копия восстановлена.')}}catch(err){setMessage(err instanceof Error?err.message:'Не удалось прочитать копию. Данные не изменены.')}}}/>

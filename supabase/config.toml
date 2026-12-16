@@ -1,0 +1,3 @@
+project_id = "keepyai"
+[functions.keepyai-push]
+verify_jwt = false
