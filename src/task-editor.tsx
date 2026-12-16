@@ -80,14 +80,16 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
   if(!label||draft.steps.length>=40)return;
   update({steps:[...draft.steps,{label,done:false}]});setStep('');
  };
- const next=()=>{if(!draft.title.trim())return;go(1)};
+ const next=()=>{if(!draft.title.trim())return;go(editing?2:1)};
+ const closeIcon=!editing&&phase===0;
+ const back=()=>{if(editing){if(phase===2)onClose();else go(2)}else if(phase===0)onClose();else go((phase-1) as Phase)};
  const action=phase===0?'Дальше':phase===1?'Дальше':editing?'Сохранить':'Создать задачу';
  const heading=phase===1?'Когда?':editing?'Редактировать задачу':'Новая задача';
  const reminder=(n:number|null)=>n===null?'Не напоминать':n===0?'В момент начала':'За '+minutesText(n);
  return <section className={'te te--'+phase} style={taskAccent(draft.color) as CSSProperties} aria-labelledby={uid} key={phase}>
   <header className="te-header">
-   <button type="button" className="te-circle" aria-label={phase===0?'Закрыть':'Назад'} onClick={()=>phase===0?onClose():go((phase-1) as Phase)}>
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d={phase===0?'M6 6l12 12M18 6 6 18':'m14 5-7 7 7 7'}/></svg>
+   <button type="button" className="te-circle" aria-label={closeIcon?'Закрыть':'Назад'} onClick={back}>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d={closeIcon?'M6 6l12 12M18 6 6 18':'m14 5-7 7 7 7'}/></svg>
    </button>
    <h2 id={uid}>{heading}</h2><span aria-hidden="true"/>
   </header>

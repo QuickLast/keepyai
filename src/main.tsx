@@ -66,7 +66,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
    return 'intro';
  }catch{return 'today'}}),[tab,setTab]=useState<Tab>('today');
  const [firstTime,setFirstTime]=useState(firstReminderTime),[firstTitle,setFirstTitle]=useState(''),[firstError,setFirstError]=useState('');
- const [draft,setDraft]=useState<Task|null>(null),[formPhase,setPhase]=useState<0|1|2>(0),[inboxOrigin,setInboxOrigin]=useState(false);
+ const [draft,setDraft]=useState<Task|null>(null),[formPhase,setPhase]=useState<0|1|2>(0);
  const [doneTitle,setDoneTitle]=useState(''),[now,setNow]=useState(Date.now),[notice,setNotice]=useState<Notice|null>(null),[preview,setPreview]=useState(''),[message,setMessage]=useState(''),[storageError,setStorageError]=useState(false);
  useEffect(()=>{if(message!=='Задача создана.')return;const t=window.setTimeout(()=>setMessage(''),2600);return()=>window.clearTimeout(t)},[message]);
  const [iconChoice,setIconChoice]=useState(()=>readAppIcon(scope));
@@ -183,9 +183,9 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  },[isNoticeOpen]);
 
  const go=(next:Tab)=>{setScreen(next);setTab(next)};
- const matrixOrigin=useRef(false);
- const edit=(task?:Task,fromInbox=false,existing=Boolean(task))=>{matrixOrigin.current=screen==='matrix';setDraft(task??newTask(scheduleDay));setPhase(existing?2:0);setInboxOrigin(fromInbox);setScreen('form')};
- const closeForm=()=>matrixOrigin.current?setScreen('matrix'):inboxOrigin?setScreen('inbox'):go(tab);
+ const formOrigin=useRef<Screen>('today');
+ const edit=(task?:Task,_fromInbox=false,existing=Boolean(task))=>{formOrigin.current=screen;setDraft(task??newTask(scheduleDay));setPhase(existing?2:0);setScreen('form')};
+ const closeForm=()=>{setDraft(null);setScreen(formOrigin.current)};
  const focusTask=s.focus?s.tasks.find(t=>t.id===s.focus!.id):undefined;
  const left=s.focus?remaining(s.focus,Math.max(now,Date.now())):0;
  const completed=s.tasks.filter(t=>t.done&&t.date===scheduleDay).length;
@@ -313,7 +313,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  </>}
  {screen==='shortcuts'&&<><Header title="Профиль" back={()=>go('profile')}/><MorningCommand scope={scope} enabled={morningOn} onChange={setMorningOn}/></>}
  {screen==='morning'&&canSeeMorning&&<><Header title="План дня" back={()=>go(tab)}/><h1 className="smaller">Утренний план</h1><p className="sub">{morningTasks.length?'Выбери, с чего начнёшь сегодня.':'На сегодня ещё ничего не запланировано.'}</p>{taskList(morningTasks)}<div className="bottom"><Btn onClick={()=>morningTasks[0]?start(morningTasks[0]):edit()}>{morningTasks.length?'Начать первое дело':'Добавить задачу'}</Btn></div></>}
- {screen==='matrix'&&<><Header title="Задачи" back={()=>go('tasks')}/><Matrix tasks={s.tasks} edit={t=>edit(t)} completeTask={t=>update(p=>({...p,focus:p.focus?.id===t.id?null:p.focus,tasks:p.tasks.map(item=>item.id===t.id?{...item,done:!item.done}:item)}))}/></>}
+ {screen==='matrix'&&<><Header title="Задачи" back={()=>go('tasks')}/><Matrix tasks={s.tasks} moveTask={(id,priority)=>update(p=>({...p,tasks:p.tasks.map(t=>t.id===id?{...t,priority}:t)}))} edit={t=>edit(t)} completeTask={t=>update(p=>({...p,focus:p.focus?.id===t.id?null:p.focus,tasks:p.tasks.map(item=>item.id===t.id?{...item,done:!item.done}:item)}))}/></>}
  {screen==='inbox'&&<><Header title="Задачи" back={()=>go('tasks')}/><h1>Входящие</h1><p className="sub">Дела без даты. Открой задачу, чтобы поставить её в план.</p>{taskList(inbox)}<div className="bottom"><Btn onClick={()=>edit({...newTask('')},true,false)}>Добавить во входящие</Btn></div></>}
  {screen==='profile'&&<>
  <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{s.name||'Мой аккаунт'}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} tone={s.tone}/></div>
