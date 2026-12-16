@@ -89,3 +89,6 @@
 .te-more-actions button{min-height:44px;width:100%;text-align:left;padding:6px 10px;border-radius:10px;font-size:14px}
 .te-more-actions button:hover,.te-more-actions button:focus-visible{background:#f4f2ee}
 .te-more-actions .te-danger{color:#a12727}
+
+.te-wheel[data-unset] .te-time-tick[data-active=true],.te-wheel[data-unset]>b{color:var(--te-muted)}
+.te-group:has(.te-wheel) .te-utilities{min-height:44px}

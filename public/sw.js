@@ -10,6 +10,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   await cache.put(scope,root);
   const fromHtml=[...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map(m=>m[1]);
   const cssAssets=[];
+  const approvedIcons=['wink','belly','cold'].flatMap(id=>[`launcher/${id}-192.png`,`launcher/${id}.png`,`manifest-${id}.webmanifest`]);
   const sceneAssets=['sun','owl','pug'].flatMap(c=>['breakfast','work','tv','sleep'].map(scene=>`scenes/today/${c}-${scene}.svg`));
   await Promise.all(fromHtml.filter(n=>n.endsWith('.css')).map(async n=>{
     const cssUrl=new URL(n,scope);
@@ -20,7 +21,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
       if(u.href.startsWith(scope)) cssAssets.push(u.href);
     }
   }));
-  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
+  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,...approvedIcons,'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{

@@ -13,7 +13,7 @@ with sync_playwright() as pw:
   p.get_by_label('Название задачи',exact=True).fill('Покрасить презентацию')
   button(p,'Значок задачи').click();button(p,'Почта').click()
   button(p,'Цвет задачи').click();check_width();button(p,'Фиолетовый').click();button(p,'Применить цвет').click()
-  button(p,'Дальше').click();button(p,'Дальше').click();button(p,'Сохранить задачу').click()
+  button(p,'Дальше').click();button(p,'15 мин').click();button(p,'Дальше').click();button(p,'Сохранить задачу').click()
   p.reload(); row=p.locator('.task-line').first
   expect(row.locator('.task-glyph')).to_have_css('color','rgb(120, 71, 186)')
   expect(row.locator('.task-node')).to_have_css('background-color','rgb(120, 71, 186)')

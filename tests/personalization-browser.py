@@ -1,3 +1,4 @@
+from ui_helpers import set_task_time
 import os,sys,re
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright,expect
@@ -19,7 +20,7 @@ with sync_playwright() as pw:
   expect(p.locator('.profile-hero .mascot img.character-art')).to_have_attribute('src',re.compile('pug-strict'))
   button(p,'Иконка приложения').click()
   expect(p.locator('.app-icon-preview img')).to_have_attribute('src',re.compile(r'/icon-192\.png$'))
-  expect(p.get_by_role('link',name='Скачать изображение')).to_have_attribute('href',re.compile(r'/icon-512\.png$'))
+  expect(p.get_by_role('link',name='Скачать PNG')).to_have_attribute('href',re.compile(r'/icon-512\.png$'))
   assert p.evaluate("document.querySelector('[rel=apple-touch-icon]').getAttribute('href')")== './apple-touch-icon.png'
   p.reload()
   expect(p.locator('.today-mascot')).to_have_attribute('src',re.compile(r'/scenes/today/pug-sleep'))
@@ -32,8 +33,7 @@ with sync_playwright() as pw:
   p.get_by_label('Название задачи',exact=True).fill('Нативное время и тост')
   button(p,'Дальше').click()
   expect(p.locator('.te-wheel')).to_be_visible()
-  p.get_by_role('button',name='Ввести время').click()
-  p.locator('input[type=time]').fill('23:43')
+  set_task_time(p,'23:43')
   button(p,'Дальше').click()
   p.get_by_label('Напомнить',exact=True).select_option('off')
   button(p,'Сохранить задачу').click()

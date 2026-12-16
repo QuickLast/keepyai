@@ -10,6 +10,14 @@ def skip_intro(page):
  if guest.is_visible():
   guest.click()
 
+def set_task_time(page,when):
+ for label,number in zip(('Часы','Минуты'),map(int,when.split(':'))):
+  column=page.get_by_role('spinbutton',name=label)
+  column.focus();column.press('Home')
+  for _ in range(number//5):column.press('PageUp')
+  for _ in range(number%5):column.press('ArrowUp')
+  expect(column).to_have_attribute('aria-valuenow',str(number))
+
 def create_task(page,title,when=None,duration=None,step=None,notify=False,icon=None):
  page.get_by_role('navigation').get_by_role('button',name='Добавить задачу').click()
  page.get_by_label('Название задачи',exact=True).fill(title)
@@ -21,8 +29,7 @@ def create_task(page,title,when=None,duration=None,step=None,notify=False,icon=N
   button(page,'Своя').click()
   page.get_by_role('spinbutton',name='Длительность',exact=True).fill(str(duration))
  if when:
-  button(page,'Ввести время').click()
-  page.locator('input[type=time]').fill(when)
+  set_task_time(page,when)
  button(page,'Дальше').click()
  if when and not notify:
   page.get_by_label('Напомнить',exact=True).select_option('off')

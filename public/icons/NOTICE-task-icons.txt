@@ -1,0 +1,47 @@
+Material Symbols Rounded, FILL=1, 24 px, by Google.
+Licensed under the Apache License, Version 2.0.
+See LICENSE-material-symbols-rounded.txt. The SVGs are unmodified; local filenames differ.
+https://developers.google.com/fonts/docs/material_symbols
+https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web
+
+Local asset / original icon names:
+task.svg = task_alt_fill1_24px.svg
+home.svg = home_fill1_24px.svg
+flag.svg = flag_fill1_24px.svg
+calendar.svg = calendar_month_fill1_24px.svg
+clock.svg = schedule_fill1_24px.svg
+shopping.svg = shopping_cart_fill1_24px.svg
+presentation.svg = slideshow_fill1_24px.svg
+mail.svg = mail_fill1_24px.svg
+work.svg = work_fill1_24px.svg
+meeting.svg = groups_fill1_24px.svg
+call.svg = call_fill1_24px.svg
+video.svg = videocam_fill1_24px.svg
+document.svg = description_fill1_24px.svg
+code.svg = code_fill1_24px.svg
+analytics.svg = bar_chart_fill1_24px.svg
+read.svg = menu_book_fill1_24px.svg
+study.svg = school_fill1_24px.svg
+write.svg = edit_fill1_24px.svg
+language.svg = translate_fill1_24px.svg
+lab.svg = science_fill1_24px.svg
+workout.svg = fitness_center_fill1_24px.svg
+run.svg = directions_run_fill1_24px.svg
+walk.svg = directions_walk_fill1_24px.svg
+bike.svg = directions_bike_fill1_24px.svg
+health.svg = medical_services_fill1_24px.svg
+sleep.svg = bedtime_fill1_24px.svg
+food.svg = restaurant_fill1_24px.svg
+cook.svg = skillet_fill1_24px.svg
+clean.svg = cleaning_services_fill1_24px.svg
+laundry.svg = local_laundry_service_fill1_24px.svg
+bill.svg = receipt_long_fill1_24px.svg
+pets.svg = pets_fill1_24px.svg
+music.svg = music_note_fill1_24px.svg
+art.svg = palette_fill1_24px.svg
+movie.svg = movie_fill1_24px.svg
+photo.svg = photo_camera_fill1_24px.svg
+travel.svg = flight_fill1_24px.svg
+car.svg = directions_car_fill1_24px.svg
+gift.svg = redeem_fill1_24px.svg
+game.svg = sports_esports_fill1_24px.svg
