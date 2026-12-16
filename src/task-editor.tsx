@@ -1,3 +1,4 @@
+import {PriorityPicker} from './matrix';
 import { useId, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { day, id, minutesText } from './model';
@@ -48,7 +49,7 @@ function TimeColumn({value,max,label,step,change}:{value:number;max:number;label
 }
 
 export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,onStart,onToggleDone,onDelete,editing}:Props){
- const [open,setOpen]=useState<'icons'|'date'|'time'|'duration'|'lead'|'step'|null>(null);
+ const [open,setOpen]=useState<'icons'|'date'|'time'|'duration'|'lead'|'priority'|'step'|null>(null);
  const [step,setStep]=useState('');
  const uid=useId();
  const update=(patch:Partial<Task>)=>setDraft({...draft,...patch});
@@ -107,6 +108,7 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
   {phase===2&&<>
    <div className="te-card te-review">
     {([['Дата',dateLabel(draft.date),'calendar'],['Начало',draft.time||'Без времени','clock'],['Длительность',minutesText(draft.minutes),'clock']] as const).map(([label,value,glyph])=><button type="button" key={label} className="te-review-row" aria-label={label+': '+value} onClick={()=>go(1)}><TeIcon name={glyph}/><span>{label}</span><small>{value}</small><b aria-hidden="true">›</b></button>)}
+    <PriorityPicker value={draft.priority} expanded={open==='priority'} toggle={()=>toggle('priority')} choose={priority=>{update({priority});setOpen(null)}}/>
     <label className="te-review-row" title={planned?undefined:'Сначала выбери дату и время'}><TeIcon name="bell"/><span>Напомнить</span><select aria-label="Напомнить" value={planned?draft.lead??'off':'off'} disabled={!planned} onChange={e=>update({lead:e.target.value==='off'?null:+e.target.value})}>{[0,5,15,30,60].map(n=><option key={n} value={n}>{reminder(n)}</option>)}{draft.lead!==null&&![0,5,15,30,60].includes(draft.lead)&&<option value={draft.lead}>{reminder(draft.lead)}</option>}<option value="off">Не напоминать</option></select><b aria-hidden="true">›</b></label>{!planned&&<p className="te-notice-hint">Укажи время начала, чтобы включить напоминание.</p>}
    </div>
    <div className="te-group te-subtasks"><h3>Подзадачи</h3>

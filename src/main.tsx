@@ -8,6 +8,7 @@ import {systemPushConfigured,pushEnvironment,callPush,savedEndpoint,subscribePus
 import {TaskGlyph,NavigationGlyph,inferTaskIcon} from './task-icons';
 import {FocusCheck} from './focus-check';
 import {AppleSwitch} from './apple-switch';
+import {Matrix,MatrixLink} from './matrix';
 import {TaskEditor} from './task-editor';
 import './style.css';
 import './planner-polish.css';
@@ -20,7 +21,7 @@ const characterStyles:Record<Character,string>={sun:'Прямо и по делу
 const tones:Record<Tone,string>={gentle:'Бережно',direct:'Прямо',strict:'Жёстко'};
 const tabs={today:'Сегодня',tasks:'Задачи',profile:'Профиль'} as const;
 type Tab=keyof typeof tabs;
-type Screen=Tab|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'morning'|'shortcuts'|'intro'|'introTone';
+type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'morning'|'shortcuts'|'intro'|'introTone';
 const art=(name:string)=>import.meta.env.BASE_URL+'art/'+name;
 function Mascot({size=108,character='sun',mood='normal',tone}:{size?:number;character?:Character;mood?:'normal'|'happy'|'calm'|'icon';tone?:Tone}){
  const expression=tone==='gentle'?'happy':tone==='strict'?'calm':tone==='direct'?'normal':mood;
@@ -160,8 +161,9 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  },[isNoticeOpen]);
 
  const go=(next:Tab)=>{setScreen(next);setTab(next)};
- const edit=(task?:Task,fromInbox=false,existing=Boolean(task))=>{setDraft(task??newTask(scheduleDay));setPhase(existing?2:0);setInboxOrigin(fromInbox);setScreen('form')};
- const closeForm=()=>inboxOrigin?setScreen('inbox'):go(tab);
+ const matrixOrigin=useRef(false);
+ const edit=(task?:Task,fromInbox=false,existing=Boolean(task))=>{matrixOrigin.current=screen==='matrix';setDraft(task??newTask(scheduleDay));setPhase(existing?2:0);setInboxOrigin(fromInbox);setScreen('form')};
+ const closeForm=()=>matrixOrigin.current?setScreen('matrix'):inboxOrigin?setScreen('inbox'):go(tab);
  const focusTask=s.focus?s.tasks.find(t=>t.id===s.focus!.id):undefined;
  const left=s.focus?remaining(s.focus,Math.max(now,Date.now())):0;
  const completed=s.tasks.filter(t=>t.done&&t.date===scheduleDay).length;
@@ -258,13 +260,15 @@ function App({scope=key,email,signOut,openLogin}:{scope?:string;email?:string;si
  </>}
  </>:<>
  <div className="card inbox-preview"><Row title={inbox.length?'Входящие · '+inbox.length:'Входящие'} sub={inbox.length?inbox.slice(0,2).map(t=>t.title).join(' · '):'Задачи без даты'} icon="inbox" onClick={()=>setScreen('inbox')}/></div>
- <div className="section-title"><h3>{filter==='done'?'Готовые':filter==='open'?'В работе':'Запланировано'}</h3></div>
+ <MatrixLink tasks={s.tasks} open={()=>setScreen('matrix')}/>
+ <div className="section-title"><h3>Запланировано</h3></div>
+ <div className="filters" aria-label="Фильтр задач">{(['all','open','done'] as const).map(f=><button key={f} onClick={()=>setFilter(f)} aria-pressed={filter===f}>{({all:'Все',open:'В работе',done:'Готовые'})[f]}</button>)}</div>
  {taskList([...s.tasks].filter(t=>t.date&&(filter==='all'||(filter==='done')===t.done)).sort((a,b)=>(a.date+'T'+a.time).localeCompare(b.date+'T'+b.time)))}
- {s.tasks.length>1&&<div className="filters" aria-label="Фильтр задач">{(['all','open','done'] as const).map(f=><button key={f} onClick={()=>setFilter(f)} aria-pressed={filter===f}>{({all:'Все',open:'В работе',done:'Готовые'})[f]}</button>)}</div>}
  </>}
  </>}
  {screen==='shortcuts'&&<><Header title="Профиль" back={()=>go('profile')}/><MorningCommand scope={scope} enabled={morningOn} onChange={setMorningOn}/></>}
  {screen==='morning'&&canSeeMorning&&<><Header title="План дня" back={()=>go(tab)}/><h1 className="smaller">Утренний план</h1><p className="sub">{morningTasks.length?'Выбери, с чего начнёшь сегодня.':'На сегодня ещё ничего не запланировано.'}</p>{taskList(morningTasks)}<div className="bottom"><Btn onClick={()=>morningTasks[0]?start(morningTasks[0]):edit()}>{morningTasks.length?'Начать первое дело':'Добавить задачу'}</Btn></div></>}
+ {screen==='matrix'&&<><Header title="Задачи" back={()=>go('tasks')}/><Matrix tasks={s.tasks} edit={t=>edit(t)} completeTask={t=>update(p=>({...p,focus:p.focus?.id===t.id?null:p.focus,tasks:p.tasks.map(item=>item.id===t.id?{...item,done:!item.done}:item)}))}/></>}
  {screen==='inbox'&&<><Header title="Задачи" back={()=>go('tasks')}/><h1>Входящие</h1><p className="sub">Дела без даты. Открой задачу, чтобы поставить её в план.</p>{taskList(inbox)}<div className="bottom"><Btn onClick={()=>edit({...newTask('')},true,false)}>Добавить во входящие</Btn></div></>}
  {screen==='profile'&&<>
  <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{!s.name||s.name==='Пользователь'?(signOut?'Профиль':'Гость'):s.name}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} mood="happy"/></div>
