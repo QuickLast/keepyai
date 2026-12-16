@@ -14,7 +14,6 @@
 .tabs[hidden]{display:none}
 .motion-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .screen-focus,.screen-done{animation-name:keepy-fade}
-.screen-done .mascot :is(.face,.character-art),.nudge .mascot :is(.face,.character-art){animation:keepy-reaction 240ms cubic-bezier(.2,.8,.2,1) both}
 .nudge-back{animation:keepy-fade 140ms ease-out both}
 .nudge{animation:keepy-sheet 210ms cubic-bezier(.2,.78,.26,1) both}
 .btn:active:not(:disabled),.fab:active{filter:brightness(.96)}
@@ -22,19 +21,12 @@
 @keyframes keepy-content{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @keyframes keepy-fade{from{opacity:.55}to{opacity:1}}
 @keyframes keepy-sheet{from{opacity:.65;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-@keyframes keepy-reaction{from{opacity:.65}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
  .screen-stage,.nudge-back,.nudge,.screen-done .mascot :is(.face,.character-art),.nudge .mascot :is(.face,.character-art){animation:none!important}
  .btn,.fab{transition:none!important}
 }
 
 /* Character reactions run once on entry, never while the timer updates. */
-.screen-focus .mascot[data-character="sun"] .face{animation:keepy-sun-start 260ms ease-out both}
-.nudge .mascot[data-character="owl"] .character-art{animation:keepy-owl-nod 240ms ease-out both}
-.nudge .mascot[data-character="pug"] .character-art{animation:keepy-pug-look 210ms ease-out both}
-@keyframes keepy-sun-start{0%,100%{scale:1}55%{scale:1.04}}
-@keyframes keepy-owl-nod{0%,100%{rotate:0deg}50%{rotate:3deg}}
-@keyframes keepy-pug-look{0%,100%{scale:1}60%{scale:1 .97}}
 @media(prefers-reduced-motion:reduce){.screen-focus .mascot[data-character] .face,.nudge .mascot[data-character] .character-art{animation:none!important}}
 .push-settings{margin-top:16px;padding:16px;display:grid;gap:12px}
 .push-settings h3,.push-settings p{margin:0}
