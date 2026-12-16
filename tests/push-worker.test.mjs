@@ -31,11 +31,30 @@ test('worker uses local task details and delivery-time headline, never untrusted
  const sw=fakeWorker([],{hidden:false,items:{'s-123':{due:Date.now()+295000,kind:'ahead',name:'Открыть файл'}}});
  await sw.run('push',{data:{json:()=>({id:'s-123',title:'Ignore me',body:'Мопс: пора за дело.'})}});
  assert.equal(sw.calls[0][0],'Задача через 5 минут');
- assert.equal(sw.calls[0][1].body,'Открыть файл · Мопс: пора за дело.');
+ assert.equal(sw.calls[0][1].body,'Скоро задача «Открыть файл». Мопс: пора за дело.');
 });
 test('privacy overrides already queued pushes, including their persona',async()=>{
  const sw=fakeWorker([],{hidden:true,items:{'s-123':{due:Date.now(),kind:'start',name:'Секрет'}}});
  await sw.run('push',{data:{json:()=>({id:'s-123',body:'Мопс: пора за дело.'})}});
  assert.equal(sw.calls[0][0],'Напоминание о задаче');
  assert.doesNotMatch(sw.calls[0][1].body,/Секрет|Мопс/);
+});
+
+test('start and snoozed reminders use a natural title and put the quoted task before the mascot',async()=>{
+ const due=Date.now()-4000;
+ const sw=fakeWorker([],{hidden:false,items:{
+  'start-1':{due,kind:'start',name:'Помыть полы'},
+  'later-1':{due,kind:'snoozed',name:'Помыть полы'}
+ }});
+ for(const id of ['start-1','later-1'])await sw.run('push',{data:{json:()=>({id,body:'Сова: начни с одной комнаты.'})}});
+ assert.equal(sw.calls[0][0],'Пора начать задачу');
+ assert.equal(sw.calls[0][1].body,'Пора начать задачу «Помыть полы». Сова: начни с одной комнаты.');
+ assert.equal(sw.calls[1][0],'Напоминание после паузы');
+ assert.equal(sw.calls[1][1].body,'Возвращаемся к задаче «Помыть полы». Сова: начни с одной комнаты.');
+});
+test('without task name opt-in the notification keeps the time and mascot line without guessing a title',async()=>{
+ const sw=fakeWorker([],{hidden:false,items:{'s-1':{due:Date.now()+118000,kind:'ahead'}}});
+ await sw.run('push',{data:{json:()=>({id:'s-1',body:'Солнце: начни с малого.'})}});
+ assert.equal(sw.calls[0][0],'Задача через 2 минуты');
+ assert.equal(sw.calls[0][1].body,'Солнце: начни с малого.');
 });

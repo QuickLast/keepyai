@@ -57,8 +57,14 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       const minutes=Math.ceil((item.due-Date.now())/60000);
       const n=Math.max(1,minutes);
       const units=n%100>=11&&n%100<=14?'минут':n%10===1?'минуту':n%10>=2&&n%10<=4?'минуты':'минут';
-      title=item.kind==='snoozed'?'Напоминание после паузы':item.kind==='ahead'&&minutes>0?'Задача через '+n+' '+units:'Пора начать задачу';
-      if(typeof item.name==='string'&&item.name)body=Array.from(item.name+' · '+body).slice(0,220).join('');
+      const returning=item.kind==='snoozed';
+      const ahead=item.kind==='ahead'&&minutes>0;
+      title=returning?'Напоминание после паузы':ahead?'Задача через '+n+' '+units:'Пора начать задачу';
+      const name=typeof item.name==='string'?Array.from(item.name.trim()).slice(0,50).join('').replace(/«/g,'„').replace(/»/g,'“'):'';
+      if(name){
+        const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':'Пора начать задачу';
+        body=Array.from(opening+' «'+name+'». '+body).slice(0,220).join('');
+      }
     }
   }catch{ /* Always show a user-visible push, even if local storage was cleared. */ }
   await self.registration.showNotification(title,{body,tag:id?'keepyai:'+id:undefined,icon:'./icon-192.png'});
