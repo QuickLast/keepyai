@@ -3,7 +3,7 @@ import type {Character} from './model';
 const personas=['sun','owl','pug'] as const;
 const scenes=['breakfast','work','tv','sleep'] as const;
 const looks=['classic','soft','bold'] as const;
-const labels={sun:{classic:'Классика',soft:'Серьёзный',bold:'Улыбка'},owl:{classic:'Классика',soft:'Довольная',bold:'Строгая'},pug:{classic:'Классика',soft:'С соской',bold:'В каске'}} as const;
+const labels={sun:{classic:'Классика',soft:'Улыбка',bold:'Серьёзный'},owl:{classic:'Классика',soft:'Довольная',bold:'Строгая'},pug:{classic:'Классика',soft:'С соской',bold:'В каске'}} as const;
 const names={sun:'Солнце',owl:'Сова',pug:'Мопс'} as const;
 type Scene=typeof scenes[number];
 type Badge=`${Character}-${typeof looks[number]}`;
