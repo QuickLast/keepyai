@@ -27,18 +27,16 @@ const tabs={today:'Сегодня',tasks:'Задачи',profile:'Профиль'
 type Tab=keyof typeof tabs;
 type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'backup'|'morning'|'shortcuts'|'intro'|'introTone'|'introReminder';
 const art=(name:string)=>import.meta.env.BASE_URL+'art/'+name;
-type MascotReaction='choose'|'tone'|'start'|'finish'|'notice';
-function Mascot({size=108,character='sun',mood='normal',tone,reaction,idle=false}:{size?:number;character?:Character;mood?:'normal'|'happy'|'calm'|'icon';tone?:Tone;reaction?:MascotReaction;idle?:boolean}){
+function Mascot({size=108,character='sun',mood='normal',tone}:{size?:number;character?:Character;mood?:'normal'|'happy'|'calm'|'icon';tone?:Tone}){
  const expression=tone==='gentle'?'happy':tone==='strict'?'calm':tone==='direct'?'normal':mood;
  const face={normal:'95-17448-img3.svg',happy:'95-4721-img1.svg',calm:'82-364-img1.svg',icon:'95-16660-img1.svg'}[expression];
  const portrait=tone&&tone!=='direct'?character+'-'+tone+'.svg':character==='owl'?'95-16660-img2.svg':'95-16660-img3.svg';
- const enabled=size>=76&&mood!=='icon';
- const active=enabled?reaction:undefined;
- const blink=enabled&&idle&&character==='owl'&&tone!=='gentle';
- return <span aria-hidden className={'mascot '+expression} data-character={character} data-tone={tone} data-reaction={active} data-idle={enabled&&idle?character:undefined} style={{width:size,height:size}}>
- <React.Fragment key={active?character+':'+(tone??mood)+':'+active:'still'}>
+ const animated=size>=76&&mood!=='icon';
+ const blink=animated&&character==='owl'&&tone!=='gentle';
+ return <span aria-hidden className={'mascot '+expression} data-character={character} data-tone={tone} data-idle={animated?character:undefined} style={{width:size,height:size}}>
+ <span className="mascot-motion-layer">
  {character==='sun'?<><img className="rays" alt="" src={art('95-17448-img2.svg')}/><img className="face" alt="" src={art(face)}/></>:<><img className="character-art" alt="" src={art(portrait)}/>{blink&&<img className="owl-blink" alt="" src={art('owl-blink-'+(tone==='strict'?'strict':'direct')+'.svg')}/>}</>}
- </React.Fragment></span>;
+ </span></span>;
 }
 const glyphs={backup:<><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></>,today:<><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6m8-6v6M7 12h10M8 15h4"/></>,tasks:<><rect x="6" y="5" width="13" height="16" rx="2"/><path d="M9 5V3h6v2m-5 5h5m-5 4h5m-5 3h5"/></>,profile:<><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10" r="2"/><path d="M8 17c0-4 8-4 8 0"/></>,add:<path d="M12 5v14M5 12h14"/>,back:<path d="m15 6-6 6 6 6"/>,next:<path d="m9 6 6 6-6 6"/>,close:<path d="m6 6 12 12M6 18 18 6"/>,clock:<><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></>,bell:<><path d="M18 10a6 6 0 0 0-12 0c0 5-2 4-2 6h16c0-2-2-1-2-6M10 20h4"/></>,check:<path d="m5 12 5 5L19 7"/>,inbox:<><path d="M5 5h14l2 9v5H3v-5l2-9Z"/><path d="M4 13h4l2 3h4l2-3h4"/></>} as const;
 function Icon({name,size=21}:{name:keyof typeof glyphs;size?:number}){return <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">{glyphs[name]}</svg>}
@@ -260,12 +258,12 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  {screen==='intro'&&<>
  <div className="welcome-step">Знакомство · 1 из 3</div>
  <h1 className="smaller">Выбери Кипи</h1><p className="sub">С кем тебе проще начать? Образ можно сменить в любое время.</p>
- <div className="welcome-stack"><div className="welcome-picture"><Mascot size={102} character={s.character} mood="happy" reaction="choose" idle/></div>
+ <div className="welcome-stack"><div className="welcome-picture"><Mascot size={102} character={s.character} mood="happy"/></div>
  <div className="intro-picker" aria-label="Персонаж">{(Object.keys(characterNames) as Character[]).map(who=><button key={who} className="card" aria-pressed={s.character===who} onClick={()=>save({character:who})}><Mascot size={46} character={who}/>{characterNames[who]}</button>)}</div></div>
  <div className="bottom"><Btn onClick={()=>setScreen('introTone')}>Дальше</Btn>{openLogin&&<Btn variant="white" onClick={()=>doneWelcome(true)}>У меня есть аккаунт</Btn>}<Btn variant="tertiary" onClick={()=>doneWelcome()}>Продолжить без входа</Btn></div></>}
  {screen==='introTone'&&<>
  <Header title="Кипи" back={()=>setScreen('intro')}/><div className="welcome-step">Знакомство · 2 из 3</div><h1 className="smaller">Тон напоминаний</h1><p className="sub">Одна и та же задача. Сравни, как Кипи предложит начать.</p>
- <div className="welcome-picture"><Mascot size={102} character={s.character} tone={s.tone} reaction="tone" idle/></div>
+ <div className="welcome-picture"><Mascot size={102} character={s.character} tone={s.tone}/></div>
  <div className="filters" role="group" aria-label="Тон напоминаний">{(Object.keys(tones) as Tone[]).map(t=><button key={t} aria-pressed={s.tone===t} onClick={()=>save({tone:t})}>{tones[t]}</button>)}</div>
  <div className="card welcome-preview" aria-live="polite"><small>Доделать презентацию</small><p>{welcomeSample[s.character][s.tone]}</p></div>
  <div className="bottom"><Btn onClick={()=>setScreen('introReminder')}>Дальше</Btn></div></>}
@@ -282,10 +280,10 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  <div className="dayhead"><div><p>{showDate}</p><h1>{screen==='today'?dayTitle:tabs[screen]}</h1></div>{scheduled.length>0&&progress(scheduled.length,completed)}</div>
  {screen==='today'?<>
  {scheduled.length===0?<div className="empty-today">
- <div className="empty-today-hero"><Mascot size={152} character={s.character} reaction="choose" idle/><div><h2>С чего начнём?</h2><p>Добавь одно дело. Я напомню, когда пора будет начать.</p></div></div>
+ <div className="empty-today-hero"><Mascot size={152} character={s.character}/><div><h2>С чего начнём?</h2><p>Добавь одно дело. Я напомню, когда пора будет начать.</p></div></div>
  {anyDated&&planTitle}
  <div className="bottom"><Btn onClick={()=>edit()}>Добавить задачу</Btn></div></div>:<>
- {lead?<section className="lead"><div className="lead-text"><p><i/> {lead.time?'Начало в '+lead.time:'В плане'} · {minutesText(lead.minutes)}</p><h2>{lead.title}</h2><p>{lead.steps.find(x=>!x.done)?.label||'Начни с первого небольшого шага.'}</p></div><Mascot character={s.character} reaction="choose" idle/></section>:<section className="empty hero"><div><h2>{scheduleDay===todays?'На сегодня всё':'Всё выполнено'}</h2><p>Все задачи на этот день выполнены.</p></div><Mascot character={s.character} mood="happy" reaction="choose" idle/></section>}
+ {lead?<section className="lead"><div className="lead-text"><p><i/> {lead.time?'Начало в '+lead.time:'В плане'} · {minutesText(lead.minutes)}</p><h2>{lead.title}</h2><p>{lead.steps.find(x=>!x.done)?.label||'Начни с первого небольшого шага.'}</p></div><Mascot character={s.character}/></section>:<section className="empty hero"><div><h2>{scheduleDay===todays?'На сегодня всё':'Всё выполнено'}</h2><p>Все задачи на этот день выполнены.</p></div><Mascot character={s.character} mood="happy"/></section>}
  <Btn onClick={()=>lead?start(lead):edit()}>{lead?(s.focus?.id===lead.id?'Открыть фокус':'Начать'):'Добавить задачу'}</Btn>
   {canSeeMorning&&scheduleDay===todays&&<button className="btn section-action morning-action" onClick={()=>setScreen('morning')}>Утренний план ›</button>}
  {planTitle}
@@ -304,18 +302,18 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  {screen==='matrix'&&<><Header title="Задачи" back={()=>go('tasks')}/><Matrix tasks={s.tasks} edit={t=>edit(t)} completeTask={t=>update(p=>({...p,focus:p.focus?.id===t.id?null:p.focus,tasks:p.tasks.map(item=>item.id===t.id?{...item,done:!item.done}:item)}))}/></>}
  {screen==='inbox'&&<><Header title="Задачи" back={()=>go('tasks')}/><h1>Входящие</h1><p className="sub">Дела без даты. Открой задачу, чтобы поставить её в план.</p>{taskList(inbox)}<div className="bottom"><Btn onClick={()=>edit({...newTask('')},true,false)}>Добавить во входящие</Btn></div></>}
  {screen==='profile'&&<>
- <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{s.name||'Мой аккаунт'}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} mood="happy" reaction="choose" idle/></div>
+ <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{s.name||'Мой аккаунт'}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} mood="happy"/></div>
  <div className="two profile-tiles"><button className="card" onClick={()=>setScreen('notices')}><span aria-hidden className="material-round">{'\uE7F4'}</span><b>Уведомления</b><small>{s.history.length} в журнале</small></button><button className="card" onClick={()=>setScreen('tone')}><span aria-hidden className="material-round">{'\uE050'}</span><b>Тон</b><small>{tones[s.tone]}</small></button></div>
  <div className="profile-list"><Row title="Образы и голоса" icon="profile" value={characterNames[s.character]} onClick={()=>{setPreview('');setScreen('characters')}}/><Row title="Команды Siri" icon="today" onClick={()=>setScreen('shortcuts')}/><Row title="Тихие часы" icon="clock" value={s.quiet?'Включены':'Выкл.'} onClick={()=>openSettings('profile')}/><Row title="Экран блокировки" icon="bell" value={pushEndpoint&&pushEnv==='available'?'Включён':undefined} onClick={()=>openPush('profile')}/><Row title="Резервное копирование" icon="backup" onClick={()=>setScreen('backup')}/></div>
  <p className="local-note">{email?'Задачи хранятся только в этом браузере.':'Задачи остаются в этом браузере. Вход не обязателен.'}</p>
  {openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}
  {signOut&&<Btn variant="tertiary" disabled={leaving||pushBusy} onClick={async()=>{setLeaving(true);try{if(pushEndpoint){await serialized(async()=>{await removePush(scope,pushEndpoint);lastSync.current='';systemScheduled.current.clear()});setPushEndpoint(null)}await signOut()}catch{setMessage('Не получилось выйти или отключить пуши на этом устройстве. Проверь интернет и попробуй снова.')}finally{setLeaving(false)}}}>Выйти из аккаунта</Btn>}
  </>}
- {screen==='characters'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Образы и голоса</h1><div className="character-showcase card" data-character={s.character}><Mascot size={108} character={s.character} tone={s.tone} reaction="choose" idle/><h2>{characterNames[s.character]}</h2><small>{characterStyles[s.character]}</small></div><div className="characters">
+ {screen==='characters'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Образы и голоса</h1><div className="character-showcase card" data-character={s.character}><Mascot size={108} character={s.character} tone={s.tone}/><h2>{characterNames[s.character]}</h2><small>{characterStyles[s.character]}</small></div><div className="characters">
  {(Object.keys(characterNames) as Character[]).map(c=><button className={'card character-card '+(s.character===c?'chosen':'')} key={c} aria-pressed={s.character===c} onClick={()=>{save({character:c});setPreview(gallery(c))}}><span className={'portrait '+c}><Mascot size={74} character={c} mood="icon"/></span><span><b>{characterNames[c]}</b><small>{characterStyles[c]}</small></span>{s.character===c?<Icon name="check"/>:<Icon name="next"/>}</button>)}
  </div><div className="card sample" aria-live="polite"><b>{characterNames[s.character]} · пример</b><p>{preview||'Выбери персонажа, чтобы прочитать его подсказку.'}</p></div><div className="bottom"><Btn onClick={()=>go('profile')}>Готово</Btn></div></>}
  {screen==='tone'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Тон напоминаний</h1><p className="sub">Выбери, как Кипи будет напоминать о задачах. Частота не изменится.</p>
- <div className="tone-now"><div><small>Сейчас</small><h2>{tones[s.tone]}</h2></div><Mascot size={76} character={s.character} tone={s.tone} reaction="tone" idle/></div>
+ <div className="tone-now"><div><small>Сейчас</small><h2>{tones[s.tone]}</h2></div><Mascot size={76} character={s.character} tone={s.tone}/></div>
  {(Object.keys(tones) as Tone[]).map(t=><Row key={t} title={tones[t]} sub={gallery(s.character,t)} selected={s.tone===t} icon={s.tone===t?'check':undefined} onClick={()=>save({tone:t})}/>)}
  <div className="bottom"><Btn onClick={()=>go('profile')}>Готово</Btn></div></>}
  {screen==='notices'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Уведомления</h1><div className="card notice-status"><small>Сейчас</small><h2>{pushEnv==='denied'?'Разрешение выключено':pushEndpoint&&pushEnv==='available'?'Пуши включены':'Пуши не включены'}</h2></div><div className="card"><Row title="Экран блокировки" sub={pushEndpoint?'Проверить системный пуш':'Разрешение и тест пуша'} icon="bell" onClick={()=>openPush('notices')}/><Row title="Настройки и проверка" icon="clock" onClick={()=>openSettings('notices')}/></div><h3>Журнал в приложении</h3>
@@ -357,7 +355,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
    <circle cx="148" cy="148" r="141" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" pathLength="1" strokeDasharray="1" strokeDashoffset={Math.min(1,left/s.focus.total)} transform="rotate(-90 148 148)"/>
    <circle cx="148" cy="7" r="6.5" fill="currentColor" transform={'rotate('+Math.max(0,1-left/s.focus.total)*360+' 148 148)'}/>
  </svg>
- {focusCheck?<FocusCheck visible remainingMs={left} character={s.character} face={<Mascot size={128} character={s.character}/>}/>:<Mascot size={128} character={s.character} mood={s.focus.end===null?'calm':'normal'} reaction={s.focus.end===null||left===0?undefined:'start'}/>}<strong aria-live="off" className="timer">{formatTimer(left)}</strong></div>
+ {focusCheck?<FocusCheck visible remainingMs={left} character={s.character} face={<Mascot size={128} character={s.character}/>}/>:<Mascot size={128} character={s.character} mood={s.focus.end===null?'calm':'normal'}/>}<strong aria-live="off" className="timer">{formatTimer(left)}</strong></div>
  <span className="motion-sr" role="status">{left===0?'Время вышло. Задача ещё не завершена.':s.focus.end===null?'Таймер на паузе':'Таймер запущен'}</span>
  <div className="focus-title"><h1>{focusTask.title}</h1><p className="sub">{left===0?'Если нужно, добавь время. Задача ещё не завершена.':s.focus.end===null?'Время остановлено. Вернись, когда будешь готов.':focusTask.steps.find(x=>!x.done)?.label||'Сосредоточься на одном шаге.'}</p></div>
  {focusCheck&&<button className="btn soft focus-yes" onClick={acknowledgeFocus}>Успеваю</button>}
@@ -370,11 +368,11 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  {focusTask.steps.length>0&&<div className="card settings focus-steps">{focusTask.steps.map((x,i)=><label className="step" key={i}><input type="checkbox" checked={x.done} onChange={()=>toggleSteps(focusTask,i)}/>{x.label}</label>)}</div>}
  <div className="bottom"><div className="two"><Btn variant="white" disabled={left===0} onClick={()=>{update(p=>{const f=p.focus;if(!f)return p;const timestamp=Date.now();return {...p,focus:f.end===null?{...f,end:timestamp+f.left}:{...f,end:null,left:remaining(f,timestamp)}}})}}>{s.focus.end===null?'Продолжить':'Пауза'}</Btn><Btn variant="white" onClick={()=>go(tab)}>Свернуть</Btn></div><Btn onClick={()=>complete(focusTask)}>Закончить</Btn></div>
  </>}
- {screen==='done'&&<><Header title="Выполнено" back={()=>go('today')}/><div className="done-center"><Mascot size={128} character={s.character} mood="happy" reaction="finish"/><h1>Готово!</h1><h3>{doneTitle}</h3><p className="sub">Вот теперь можно и выдохнуть.</p></div><div className="bottom"><Btn onClick={()=>go('today')}>К плану дня</Btn></div></>}
+ {screen==='done'&&<><Header title="Выполнено" back={()=>go('today')}/><div className="done-center"><Mascot size={128} character={s.character} mood="happy"/><h1>Готово!</h1><h3>{doneTitle}</h3><p className="sub">Вот теперь можно и выдохнуть.</p></div><div className="bottom"><Btn onClick={()=>go('today')}>К плану дня</Btn></div></>}
  </main>
  {baseScreen&&s.focus&&focusTask&&<button disabled={isNoticeOpen} className="miniplayer" onClick={()=>setScreen('focus')}> <Icon name="clock"/> <span>{focusTask.title}</span><b>{formatTimer(left)}</b><Icon name="next" size={16}/></button>}
  <nav className="tabs" aria-label="Основная навигация" hidden={!baseScreen} inert={isNoticeOpen}><div>{(Object.keys(tabs) as Tab[]).map(t=><button key={t} aria-current={screen===t?'page':undefined} onClick={()=>{if(t==='today')setScheduleDay(day());go(t)}}><NavigationGlyph name={t}/>{tabs[t]}</button>)}</div><button className="fab" aria-label="Добавить задачу" onClick={()=>edit()}><Icon name="add" size={30}/></button></nav>
- {notice&&<div className="nudge-back" onClick={()=>setNotice(null)}><section ref={dialogRef} className="nudge" role="dialog" aria-modal="true" aria-label="Напоминание Кипи" onClick={e=>e.stopPropagation()}><button className="circle" aria-label="Закрыть напоминание" onClick={()=>setNotice(null)}><Icon name="close"/></button><Mascot size={90} character={notice.character} tone={notice.tone} reaction="notice"/><small>{notice.task?'Напоминание':'Пример напоминания'}</small><h2>{notice.title}</h2><p>{notice.body}</p><Btn onClick={()=>{const task=s.tasks.find(t=>t.id===notice.task);setNotice(null);if(task){if(s.focus)setScreen('focus');else start(task)}}}>{notice.task?s.focus?s.focus.id===notice.task?'Открыть фокус':'Вернуться к текущему фокусу':'Начать':'Понятно'}</Btn>
+ {notice&&<div className="nudge-back" onClick={()=>setNotice(null)}><section ref={dialogRef} className="nudge" role="dialog" aria-modal="true" aria-label="Напоминание Кипи" onClick={e=>e.stopPropagation()}><button className="circle" aria-label="Закрыть напоминание" onClick={()=>setNotice(null)}><Icon name="close"/></button><Mascot size={90} character={notice.character} tone={notice.tone}/><small>{notice.task?'Напоминание':'Пример напоминания'}</small><h2>{notice.title}</h2><p>{notice.body}</p><Btn onClick={()=>{const task=s.tasks.find(t=>t.id===notice.task);setNotice(null);if(task){if(s.focus)setScreen('focus');else start(task)}}}>{notice.task?s.focus?s.focus.id===notice.task?'Открыть фокус':'Вернуться к текущему фокусу':'Начать':'Понятно'}</Btn>
  {notice.task&&s.focus?.id!==notice.task&&<Btn variant="tertiary" onClick={()=>{const task=notice.task;update(p=>({...p,tasks:p.tasks.map(t=>t.id===task?{...t,snooze:Date.now()+900000}:t)}));setNotice(null)}}>Напомнить через 15 минут</Btn>}</section></div>}
  </div>
 }
