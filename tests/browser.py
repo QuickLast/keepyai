@@ -4,6 +4,7 @@ import io, os, sys
 from pathlib import Path
 from PIL import Image, ImageOps, ImageDraw
 from playwright.sync_api import sync_playwright,expect
+from ui_helpers import skip_intro,create_task
 url=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:4316/keepi/'
 outs=Path(os.environ.get('KEEPI_SCREENSHOTS','/tmp/keepi-browser'))
 outs.mkdir(parents=True,exist_ok=True)
@@ -11,18 +12,11 @@ with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ.get('KEEPI_CHROME'),args=['--no-sandbox'])
  c=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1,accept_downloads=True)
  p=c.new_page();errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
- p.goto(url);expect(p.get_by_role('heading',name='Сегодня')).to_be_visible()
+ p.goto(url);skip_intro(p);expect(p.get_by_role('heading',name='Сегодня')).to_be_visible()
  p.evaluate('navigator.serviceWorker.ready')
  p.wait_for_function('navigator.serviceWorker.controller !== null')
  def nav(name): p.get_by_role('navigation').get_by_role('button',name=name,exact=True).click()
- def create(name,minute='',when=False):
-  p.get_by_role('navigation').get_by_role('button',name='Добавить задачу').click()
-  p.get_by_role('textbox',name='Название задачи').fill(name);p.get_by_role('button',name='Дальше').click()
-  p.get_by_role('spinbutton',name='Длительность').fill('12')
-  if minute:p.get_by_label('Начало',exact=True).fill(minute)
-  if not when and minute:p.get_by_label('Напомнить').select_option('off')
-  p.get_by_role('textbox',name='Новая подзадача').fill('Дописать вывод')
-  p.get_by_role('button',name='Добавить подзадачу',exact=True).click();p.get_by_role('button',name='Создать задачу').click()
+ def create(name,minute='',when=False):create_task(p,name,when=minute or None,duration=12,step='Дописать вывод',notify=when)
  def shot(name):p.screenshot(path=str(outs/(name+'.png')),animations='disabled')
  create('Доделать презентацию','10:00')
  create('Ответить на письма','12:00')
@@ -46,8 +40,8 @@ with sync_playwright() as pw:
  p.get_by_role('button',name='Мопс').click();expect(p.locator('.sample b')).to_have_text('Мопс · пример');assert p.locator('.sample p').inner_text()!=owl
  shot('05-characters')
  p.reload();nav('Профиль');expect(p.get_by_role('button',name='Образы и голоса')).to_contain_text('Мопс')
- p.get_by_role('button',name='Напоминания и тихие часы').click()
- p.get_by_role('button',name='Показать пример').click()
+ p.get_by_role('button',name='Тихие часы').click()
+ p.get_by_role('button',name='Показать пример в приложении').click()
  dialog=p.get_by_role('dialog');expect(dialog).to_be_visible();expect(dialog.locator('img')).to_have_attribute('src','./art/95-16660-img3.svg')
  dialog.get_by_role('button',name='Понятно').click()
  nav_back=p.get_by_role('button',name='Назад',exact=True)
@@ -58,14 +52,14 @@ with sync_playwright() as pw:
  expect(dialog.get_by_role('heading',name='Собрать черновик')).to_be_visible()
  expect(dialog.locator('img')).to_have_attribute('src','./art/95-16660-img3.svg')
  shot('06-nudge'); dialog.get_by_role('button',name='Закрыть напоминание').click()
- nav('Профиль');p.get_by_role('button',name='Напоминания и тихие часы').click()
- p.get_by_label('Скрывать детали задач').check();nav_back.click();nav_back.click();nav('Сегодня')
+ nav('Профиль');p.get_by_role('button',name='Тихие часы').click()
+ p.get_by_role('switch',name='Скрывать детали задач').click();nav_back.click();nav_back.click();nav('Сегодня')
  create('Личная задача',local,True)
  expect(dialog).to_be_visible(timeout=5000)
  assert 'Личная задача' not in dialog.inner_text()
  dialog.get_by_role('button',name='Закрыть напоминание').click()
  nav('Профиль');p.get_by_role('button',name='Уведомления').click();expect(p.locator('.history')).to_have_count(2)
- p.get_by_role('button',name='Назад',exact=True).click();p.get_by_role('button',name='Резервная копия').click()
+ p.get_by_role('button',name='Назад',exact=True).click();p.get_by_role('button',name='Аккаунт и данные').click()
  with p.expect_download() as downloaded:p.get_by_role('button',name='Скачать копию').click()
  backup=downloaded.value.path()
  p.locator('input[type=file]').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':b'{}'})

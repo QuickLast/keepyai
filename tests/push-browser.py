@@ -2,6 +2,7 @@
 import sys, os, time, base64, json
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
+from ui_helpers import skip_intro
 origin=sys.argv[1]
 def b64(s): return base64.urlsafe_b64encode(json.dumps(s).encode()).decode().rstrip('=')
 now=int(time.time())
@@ -35,7 +36,7 @@ with sync_playwright() as pw:
    return route.fulfill(status=200,headers=hdr,json={'ok':True})
   raise AssertionError(path)
  c.route('https://keepy-test.supabase.co/**',mock)
- p=c.new_page(); p.goto(origin)
+ p=c.new_page(); p.goto(origin);skip_intro(p)
  roles=lambda role,name:p.get_by_role(role,name=name,exact=True)
  profile=lambda:roles('button','Профиль').click()
  def settle(predicate):
@@ -45,8 +46,8 @@ with sync_playwright() as pw:
   assert predicate(),calls
  expect(roles('heading','Сегодня')).to_be_visible()
  profile()
- roles('button','Напоминания и тихие часы').click()
- expect(roles('heading','На экране блокировки')).to_be_visible()
+ roles('button','Экран блокировки').click()
+ expect(roles('heading','Экран блокировки')).to_be_visible()
  assert 'Войди в аккаунт' in p.get_by_label('Системные уведомления').inner_text()
  roles('button','Войти в аккаунт').click()
  p.get_by_label('Почта').fill('push@example.test');p.get_by_label('Пароль').fill('mock-pass');roles('button','Войти').click()
@@ -55,16 +56,16 @@ with sync_playwright() as pw:
    const p=n=>String(n).padStart(2,'0');state.tasks.push({id:'private',title:'Private task title',date:[at.getFullYear(),p(at.getMonth()+1),p(at.getDate())].join('-'),time:[p(at.getHours()),p(at.getMinutes())].join(':'),minutes:25,lead:0,steps:[],done:false});localStorage.setItem(key,JSON.stringify(state));}""",[uid])
  p.reload()
  p.wait_for_function('navigator.serviceWorker.controller !== null')
- profile();roles('button','Напоминания и тихие часы').click()
+ profile();roles('button','Экран блокировки').click()
  roles('button','Включить системные уведомления').click()
  expect(roles('button','Отправить тестовый пуш')).to_be_visible()
  settle(lambda:any(x['action']=='sync' and x['reminders'] for x in calls))
  assert 'Private task title' not in json.dumps(calls,ensure_ascii=False)
  roles('button','Отправить тестовый пуш').click()
  expect(p.get_by_text('Тестовый пуш отправлен.',exact=False)).to_be_visible()
- p.get_by_label('Напоминать о задачах').uncheck()
+ roles('button','Назад').click();roles('button','Назад').click();p.get_by_role('button',name='Тихие часы').click();roles('switch','Напоминать о задачах').click()
  settle(lambda:any(x['action']=='sync' and not x['reminders'] for x in calls))
- roles('button','Выключить на этом устройстве').click()
+ roles('button','Экран блокировки').click();roles('button','Выключить на этом устройстве').click()
  expect(roles('button','Включить системные уведомления')).to_be_visible()
  assert [x['action'] for x in calls].count('subscribe')==1
  assert calls[-1]['action']=='unsubscribe'

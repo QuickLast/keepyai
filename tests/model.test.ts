@@ -17,3 +17,9 @@ test('backup validation refuses malformed data without mutating current state',(
  for(const malformed of [{...blank,tasks:[t,t]},{...blank,tasks:[{...t,minutes:-1}]},{...blank,focus:{id:'missing',end:0,left:1,total:1}},{...blank,character:'unknown'}])assert.throws(()=>parse(JSON.stringify(malformed)));
  assert.deepEqual(blank.tasks,[]);
 });
+test('task icons are optional for old backups and preserved for new tasks',()=>{
+ const old={...newTask(),title:'Презентация'};
+ assert.equal(parse(JSON.stringify({...blank,tasks:[old]})).tasks[0].icon,undefined);
+ assert.equal(parse(JSON.stringify({...blank,tasks:[{...old,icon:'presentation'}]})).tasks[0].icon,'presentation');
+ assert.throws(()=>parse(JSON.stringify({...blank,tasks:[{...old,icon:'unknown'}]})));
+});

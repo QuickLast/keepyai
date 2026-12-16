@@ -2,6 +2,7 @@
 import sys, os, time, base64, json
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
+from ui_helpers import skip_intro,create_task
 origin=sys.argv[1]
 public_demo='--public-demo' in sys.argv
 def b64(s): return base64.urlsafe_b64encode(json.dumps(s).encode()).decode().rstrip('=')
@@ -28,6 +29,7 @@ with sync_playwright() as pw:
   p.get_by_role('button',name='Войти в аккаунт').click()
   expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
  if public_demo:
+  skip_intro(p)
   expect(p.get_by_role('heading',name='Сегодня')).to_be_visible()
   open_login()
   expect(p.get_by_text('Публичный тест.',exact=False)).to_be_visible()
@@ -40,10 +42,7 @@ with sync_playwright() as pw:
   if create:p.get_by_role('button',name='Создать аккаунт',exact=True).click()
   p.get_by_label('Почта').fill(email);p.get_by_label('Пароль').fill(secret)
   p.get_by_role('button',name='Зарегистрироваться' if create else 'Войти',exact=True).click()
- def task(title):
-  p.get_by_role('navigation').get_by_role('button',name='Добавить задачу').click()
-  p.get_by_label('Название задачи').fill(title)
-  p.get_by_role('button',name='Дальше').click();p.get_by_role('button',name='Создать задачу').click()
+ def task(title):create_task(p,title)
  def logout():
   p.get_by_role('navigation').get_by_role('button',name='Профиль').click()
   p.get_by_role('button',name='Выйти из аккаунта').click()

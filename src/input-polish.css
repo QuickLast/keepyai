@@ -1,0 +1,29 @@
+/* Soft iOS-style fields; the border consistently belongs to the field or its group. */
+:root{--keepy-field:#F3F2EF;--keepy-input-stroke:#DEDCD7;--keepy-focus-line:#E57516;--keepy-focus-halo:#FF780029;--keepy-caret:#C24F00}
+:where(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden]){
+ font-size:max(16px,1em);caret-color:var(--keepy-caret);
+}
+:where(input,textarea)::selection{background:#ffcfaa;color:#211307}
+:where(input,textarea)::placeholder{color:#696970;opacity:1}
+.auth-form label{gap:7px;font-size:15px}.auth-form label input,.ios-input{
+ min-height:50px;background:var(--keepy-field);border:1px solid transparent;border-radius:14px;padding:10px 14px;
+ font-size:17px;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.auth-form label input:focus,.ios-input:focus,.settings label :is(input:not([type=checkbox],[type=radio]),select):focus{
+ outline:2px solid transparent;outline-offset:0;border-color:var(--keepy-focus-line);background:#fff;box-shadow:0 0 0 3px var(--keepy-focus-halo);
+}
+.settings label :is(input:not([type=checkbox],[type=radio]),select){border:1px solid transparent;min-height:42px}
+.title-field,.add-step,.input-group{
+ border:1px solid transparent;transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.title-field:focus-within,.add-step:focus-within,.input-group:focus-within{
+ border-color:var(--keepy-focus-line);box-shadow:0 0 0 3px var(--keepy-focus-halo);background:#fff;
+}
+:is(.title-field,.add-step,.input-group) input:focus{outline:2px solid transparent;outline-offset:0;box-shadow:none}
+.add-step{border-radius:13px;padding:5px 8px 5px 6px;margin-block:4px}
+.add-step input{font-size:16px}
+:where(input,select)::-webkit-date-and-time-value{text-align:left}
+@media(forced-colors:active){
+ .auth-form label input:focus,.ios-input:focus,.settings label :is(input,select):focus,.title-field:focus-within,.add-step:focus-within,.input-group:focus-within{outline:2px solid Highlight;outline-offset:2px}
+}
+@media(prefers-reduced-motion:reduce){.auth-form label input,.ios-input,.title-field,.add-step,.input-group{transition:none}}
