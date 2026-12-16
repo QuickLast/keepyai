@@ -30,7 +30,7 @@ def create_task(page,title,when=None,duration=None,step=None,notify=False,icon=N
   button(page,'Добавить подзадачу').click()
   page.get_by_label('Новая подзадача').fill(step)
   button(page,'Добавить подзадачу').click()
- button(page,'Создать задачу').click()
+ button(page,'Сохранить задачу').click()
  if not notify:
   toast=page.get_by_role('button',name='Закрыть сообщение')
   if toast.is_visible():toast.click()

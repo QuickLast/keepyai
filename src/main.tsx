@@ -1,3 +1,5 @@
+import {useTaskDrafts} from './task-drafts';
+import {meaningfulDraft,type TaskDraft} from './task-drafts-model';
 import {taskAccent} from './task-color';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -29,7 +31,7 @@ const characterStyles:Record<Character,string>={sun:'Прямо и по делу
 const tones:Record<Tone,string>={gentle:'Бережно',direct:'Прямо',strict:'Жёстко'};
 const tabs={today:'Сегодня',tasks:'Задачи',profile:'Профиль'} as const;
 type Tab=keyof typeof tabs;
-type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'backup'|'appIcon'|'morning'|'shortcuts'|'intro'|'introTone'|'introReminder';
+type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'drafts'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'backup'|'appIcon'|'morning'|'shortcuts'|'intro'|'introTone'|'introReminder';
 const art=(name:string)=>import.meta.env.BASE_URL+'art/'+name;
 function Mascot({size=108,character='sun',mood='normal',tone}:{size?:number;character?:Character;mood?:'normal'|'happy'|'calm'|'icon';tone?:Tone}){
  const expression=tone==='gentle'?'happy':tone==='strict'?'calm':tone==='direct'?'normal':mood;
@@ -176,8 +178,27 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
 
  const go=(next:Tab)=>{setScreen(next);setTab(next)};
  const formOrigin=useRef<Screen>('today');
+ const draftShelf=useTaskDrafts(scope,day(new Date(now)));
+ useEffect(()=>{if(screen!=='form')draftShelf.flush()},[screen]);
+ const savedVersion=draft?s.tasks.find(t=>t.id===draft.id):undefined;
+ const applyDraft=(task:Task)=>{setDraft(task);draftShelf.queue(task,s.tasks.find(t=>t.id===task.id),formPhase)};
+ const changePhase=(phase:0|1|2)=>{
+  setPhase(phase);
+  if(draft&&meaningfulDraft(draft,savedVersion))draftShelf.queue(draft,savedVersion,phase);
+ };
+ const reopenDraft=({task,phase}:TaskDraft)=>{
+  formOrigin.current='drafts';
+  const original=s.tasks.find(t=>t.id===task.id);
+  setDraft(original?{...task,done:original.done,snooze:original.snooze}:{...task,done:false,snooze:undefined});
+  setPhase(task.title.trim()?phase:0);setScreen('form');
+ };
  const edit=(task?:Task,_fromInbox=false,existing=Boolean(task))=>{formOrigin.current=screen;setDraft(task??newTask(scheduleDay));setPhase(existing?2:0);setScreen('form')};
- const closeForm=()=>{setDraft(null);setScreen(formOrigin.current)};
+ const closeForm=()=>{if(!draftShelf.flush()){setMessage('Черновик не сохранился на этом устройстве.');return}setDraft(null);setScreen(formOrigin.current)};
+ const saveAsDraft=()=>{
+  if(!draft||!meaningfulDraft(draft,savedVersion))return;
+  if(!draftShelf.queue(draft,savedVersion,formPhase,true)){setMessage('Черновик не сохранился на этом устройстве.');return}
+  closeForm()
+ };
  const focusTask=s.focus?s.tasks.find(t=>t.id===s.focus!.id):undefined;
  const left=s.focus?remaining(s.focus,Math.max(now,Date.now())):0;
  const completed=s.tasks.filter(t=>t.done&&t.date===scheduleDay).length;
@@ -209,10 +230,14 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
   if(!task){setFirstError('Введи название задачи и выбери время в будущем.');return}
   setFirstError('');doneWelcome(false,{...task,icon:inferTaskIcon(task.title)})
  };
- const saveTask=()=>{if(!draft||!draft.title.trim()||!Number.isInteger(draft.minutes)||draft.minutes<1||draft.minutes>720)return;const t={...draft,title:draft.title.trim(),icon:draft.icon??inferTaskIcon(draft.title),time:draft.date?draft.time:''};
+ const saveTask=()=>{if(!draft||!draft.title.trim()||!Number.isInteger(draft.minutes)||draft.minutes<1||draft.minutes>720)return false;const t={...draft,title:draft.title.trim(),icon:draft.icon??inferTaskIcon(draft.title),time:draft.date?draft.time:''};
  const previous=s.tasks.find(x=>x.id===t.id);
- if(previous&&(t.date!==previous.date||t.time!==previous.time||t.lead!==previous.lead))delete t.snooze;
- update(p=>({...p,tasks:p.tasks.some(x=>x.id===t.id)?p.tasks.map(x=>x.id===t.id?t:x):[...p.tasks,t]}));closeForm()};
+ if(previous){t.done=previous.done;t.snooze=previous.snooze;if(t.date!==previous.date||t.time!==previous.time||t.lead!==previous.lead)delete t.snooze}
+ const next={...s,tasks:previous?s.tasks.map(x=>x.id===t.id?t:x):[...s.tasks,t]};
+ // Keep the draft until the saved task is durably written.
+ if(corrupt!==null){setMessage('Сначала восстанови данные из резервной копии. Черновик не удалён.');return false}
+ try{localStorage.setItem(scope,JSON.stringify(next))}catch{setMessage('Задачу не удалось сохранить. Черновик не удалён.');return false}
+ update(next);draftShelf.remove(t.id);closeForm();return true};
  const complete=(task:Task)=>{update(p=>({...p,tasks:p.tasks.map(t=>t.id===task.id?{...t,done:true}:t),focus:p.focus?.id===task.id?null:p.focus}));setDoneTitle(task.title);setScreen('done')};
  const start=(task:Task)=>{if(!Number.isInteger(task.minutes)||task.minutes<1||task.minutes>720)return;setMessage('');if(s.focus&&s.focus.id!==task.id){setMessage('Сначала закончи текущий фокус.');setScreen('focus');return}if(!s.focus){const total=task.minutes*60000;save({focus:{id:task.id,total,left:total,end:Date.now()+total}})}setNotice(null);setScreen('focus')};
  const bumpFocus=(minutes:Adjustment)=>update(p=>adjustTime(p,minutes,Date.now()));
@@ -222,7 +247,8 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  const acknowledgeFocus=()=>update(p=>p.focus?{...p,focus:{...p.focus,warned:true}}:p);
  const emit=(task:Task,event:NudgeEvent,marker:string)=>{
    const n=buildNudge({event,tone:s.tone,character:s.character,title:task.title,step:task.steps.find(x=>!x.done)?.label,privacy:s.privacy?'hidden':'full',recentIds:s.recent,seed:s.history.length});
-   const entry={...n,task:task.id,at:Date.now(),character:s.character,tone:s.tone};
+   const returning=event==='start'&&task.snooze!==undefined&&!s.privacy;
+   const entry={...n,body:returning?'Ты просил напомнить через 15 минут. '+n.body:n.body,task:task.id,at:Date.now(),character:s.character,tone:s.tone};
    update(p=>({...p,seen:[...p.seen.slice(-499),marker],recent:[...p.recent.slice(-19),n.id],history:[entry,...p.history].slice(0,100)}));
    setNotice(entry);
  };
@@ -301,11 +327,16 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  <div className="section-title"><h3>Запланировано</h3></div>
  <div className="filters" aria-label="Фильтр задач">{(['all','open','done'] as const).map(f=><button key={f} onClick={()=>setFilter(f)} aria-pressed={filter===f}>{({all:'Все',open:'В работе',done:'Готовые'})[f]}</button>)}</div>
  {taskList([...s.tasks].filter(t=>t.date&&(filter==='all'||(filter==='done')===t.done)).sort((a,b)=>(a.date+'T'+a.time).localeCompare(b.date+'T'+b.time)))}
+ <div className="card inbox-preview"><Row title={draftShelf.entries.length?'Черновики · '+draftShelf.entries.length:'Черновики'} sub="Несохранённые задачи и правки" icon="inbox" onClick={()=>setScreen('drafts')}/></div>
  </>}
  </>}
  {screen==='shortcuts'&&<><Header title="Профиль" back={()=>go('profile')}/><MorningCommand scope={scope} enabled={morningOn} onChange={setMorningOn}/></>}
  {screen==='morning'&&canSeeMorning&&<><Header title="План дня" back={()=>go(tab)}/><h1 className="smaller">Утренний план</h1><p className="sub">{morningTasks.length?'Выбери, с чего начнёшь сегодня.':'На сегодня ещё ничего не запланировано.'}</p>{taskList(morningTasks)}<div className="bottom"><Btn onClick={()=>morningTasks[0]?start(morningTasks[0]):edit()}>{morningTasks.length?'Начать первое дело':'Добавить задачу'}</Btn></div></>}
  {screen==='matrix'&&<><Header title="Задачи" back={()=>go('tasks')}/><Matrix tasks={s.tasks} moveTask={(id,priority)=>update(p=>({...p,tasks:p.tasks.map(t=>t.id===id?{...t,priority}:t)}))} edit={t=>edit(t)} completeTask={t=>update(p=>({...p,focus:p.focus?.id===t.id?null:p.focus,tasks:p.tasks.map(item=>item.id===t.id?{...item,done:!item.done}:item)}))}/></>}
+ {screen==='drafts'&&<><Header title="Задачи" back={()=>go('tasks')}/><h1>Черновики</h1>
+ <p className="sub">Сохраняются на этом устройстве до конца дня. В полночь черновики удаляются, а сохранённые задачи остаются.</p>
+ {draftShelf.entries.length?<div className="card">{draftShelf.entries.map(entry=><Row key={entry.task.id} title={entry.task.title.trim()||'Задача без названия'} sub={s.tasks.some(t=>t.id===entry.task.id)?'Несохранённые правки':'Новая задача'} icon="tasks" onClick={()=>reopenDraft(entry)}/>)}</div>:<p className="empty small">Черновиков пока нет.</p>}
+ </>}
  {screen==='inbox'&&<><Header title="Задачи" back={()=>go('tasks')}/><h1>Входящие</h1><p className="sub">Дела без даты. Открой задачу, чтобы поставить её в план.</p>{taskList(inbox)}<div className="bottom"><Btn onClick={()=>edit({...newTask('')},true,false)}>Добавить во входящие</Btn></div></>}
  {screen==='profile'&&<>
  <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{s.name||'Мой аккаунт'}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} tone={s.tone}/></div>
@@ -354,7 +385,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  <Btn onClick={()=>{const u=URL.createObjectURL(new Blob([(corrupt??JSON.stringify(s,null,2))],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='KipiAI-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}}>Скачать копию</Btn>
  <Btn variant="white" onClick={()=>file.current?.click()}>Восстановить из копии</Btn><input hidden ref={file} type="file" accept=".json,application/json" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{if(f.size>8000000)throw Error('Копия слишком большая');const next=parse(await f.text());if(window.confirm('Заменить текущие задачи и настройки данными из этой копии?')){setCorrupt(null);update(previous=>({...next,name:signOut?previous.name:profileName(next.name,undefined,false)}));setMessage('Копия восстановлена.')}}catch(err){setMessage(err instanceof Error?err.message:'Не удалось прочитать копию. Данные не изменены.')}}}/>
  </div></>}
- {screen==='form'&&draft&&<TaskEditor draft={draft} phase={formPhase} setPhase={setPhase} setDraft={setDraft} tasks={s.tasks} onClose={closeForm} onSave={()=>{saveTask();if(!s.tasks.some(t=>t.id===draft.id)&&draft.title.trim()&&draft.minutes>=1)setMessage('Задача создана.')}} editing={s.tasks.some(t=>t.id===draft.id)} onStart={()=>{if(draft.title.trim()&&draft.minutes>=1){saveTask();start(draft)}}} onToggleDone={()=>{update(p=>({...p,focus:p.focus?.id===draft.id?null:p.focus,tasks:p.tasks.map(t=>t.id===draft.id?{...t,done:!t.done}:t)}));closeForm()}} onDelete={()=>{if(window.confirm('Удалить задачу «'+draft.title+'»?')){update(p=>({...p,focus:p.focus?.id===draft.id?null:p.focus,tasks:p.tasks.filter(t=>t.id!==draft.id)}));closeForm()}}}/>}
+ {screen==='form'&&draft&&<TaskEditor draft={draft} phase={formPhase} setPhase={changePhase} setDraft={applyDraft} tasks={s.tasks} onClose={closeForm} onSaveDraft={saveAsDraft} canSaveDraft={meaningfulDraft(draft,savedVersion)} onSave={()=>{if(saveTask()&&!savedVersion)setMessage('Задача создана.')}} editing={s.tasks.some(t=>t.id===draft.id)} onStart={()=>{if(savedVersion&&!savedVersion.done&&draftShelf.flush()){setDraft(null);start(savedVersion)}}} onToggleDone={()=>{update(p=>({...p,focus:p.focus?.id===draft.id?null:p.focus,tasks:p.tasks.map(t=>t.id===draft.id?{...t,done:!t.done}:t)}));closeForm()}} onDelete={()=>{if(window.confirm('Удалить задачу «'+(savedVersion?.title??draft.title)+'»?')){draftShelf.remove(draft.id);update(p=>({...p,focus:p.focus?.id===draft.id?null:p.focus,tasks:p.tasks.filter(t=>t.id!==draft.id)}));closeForm()}}}/>}
  {screen==='focus'&&s.focus&&focusTask&&<>
  <Header title={left===0?'Время вышло':s.focus.end===null?'На паузе':'В фокусе'} back={()=>go(tab)}/>
  <div className="focus-ring"><img className="orbit" src={art('96-2054-img.svg')} alt=""/>

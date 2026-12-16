@@ -60,3 +60,21 @@ test('full task title stays local so the worker can retain only the title when c
  assert.equal(sample.context.items[sample.reminders[0].id].name,title);
  assert.ok(!JSON.stringify(sample.reminders).includes(title));
 });
+
+test('snooze context belongs only to its task marker and uses the selected persona',()=>{
+ const snoozed={...task,snooze:now+900000};
+ const separate={...task,id:'two',title:'Another private task'};
+ const prepared={...plan,tasks:[snoozed,separate]};
+ const owl=planSystemPushes({...prepared,character:'owl'},now,true);
+ const pug=planSystemPushes({...prepared,character:'pug'},now,true);
+ const [one,two]=owl.reminders;
+ assert.equal(owl.context.items[one.id].kind,'snoozed');
+ assert.equal(owl.context.items[two.id].kind,'start');
+ assert.equal(pug.reminders[0].id,one.id);
+ assert.notEqual(pug.reminders[0].body,one.body);
+ assert.ok(!JSON.stringify(pug.reminders).includes(task.title));
+ assert.ok(!JSON.stringify(pug.reminders).includes(separate.title));
+ const next=planSystemPushes({...prepared,seen:[taskStartMarker(task.id,at,snoozed.snooze)]},now,true);
+ assert.deepEqual(next.reminders.map(x=>x.id),[two.id]);
+ assert.equal(next.context.items[one.id],undefined);
+});

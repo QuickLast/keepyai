@@ -10,7 +10,7 @@ import { TaskGlyph } from './task-icons';
 import './task-editor.css';
 
 type Phase=0|1|2;
-type Props={draft:Task;phase:Phase;setPhase:(p:Phase)=>void;setDraft:(t:Task)=>void;tasks:Task[];onClose:()=>void;onSave:()=>void;onStart:()=>void;onToggleDone:()=>void;onDelete:()=>void;editing:boolean};
+type Props={draft:Task;phase:Phase;setPhase:(p:Phase)=>void;setDraft:(t:Task)=>void;tasks:Task[];onClose:()=>void;onSave:()=>void;onSaveDraft:()=>void;canSaveDraft:boolean;onStart:()=>void;onToggleDone:()=>void;onDelete:()=>void;editing:boolean};
 
 const icons:[TaskIcon,string][]=[['task','Дело'],['presentation','Презентация'],['mail','Почта'],['workout','Тренировка'],['read','Чтение'],['home','Дом']];
 const dateFormatter=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
@@ -62,7 +62,7 @@ function TimeColumn({value,max,label,change}:{value:number;max:number;label:stri
  </div>
 }
 
-export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,onStart,onToggleDone,onDelete,editing}:Props){
+export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,onSaveDraft,canSaveDraft,onStart,onToggleDone,onDelete,editing}:Props){
  const [open,setOpen]=useState<'icons'|'color'|'date'|'time'|'duration'|'lead'|'priority'|'step'|null>(null);
  const [step,setStep]=useState('');
  const uid=useId();
@@ -90,7 +90,8 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
  const next=()=>{if(!draft.title.trim())return;go(editing?2:1)};
  const closeIcon=!editing&&phase===0;
  const back=()=>{if(editing){if(phase===2)onClose();else go(2)}else if(phase===0)onClose();else go((phase-1) as Phase)};
- const action=phase===0?'Дальше':phase===1?'Дальше':editing?'Сохранить':'Создать задачу';
+ const action=phase<2?'Дальше':'Сохранить задачу';
+ const more=useRef<HTMLDetailsElement>(null);
  const heading=phase===1?'Когда?':editing?'Редактировать задачу':'Новая задача';
  const reminder=(n:number|null)=>n===null?'Не напоминать':n===0?'В момент начала':'За '+minutesText(n);
  return <section className={'te te--'+phase} style={taskAccent(draft.color) as CSSProperties} aria-labelledby={uid} key={phase}>
@@ -98,7 +99,14 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
    <button type="button" className="te-circle" aria-label={closeIcon?'Закрыть':'Назад'} onClick={back}>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d={closeIcon?'M6 6l12 12M18 6 6 18':'m14 5-7 7 7 7'}/></svg>
    </button>
-   <h2 id={uid}>{heading}</h2><span aria-hidden="true"/>
+   <h2 id={uid}>{heading}</h2>
+   {phase===2&&editing?<details className="te-more" ref={more} onKeyDown={event=>{if(event.key==='Escape'){more.current?.removeAttribute('open');more.current?.querySelector('summary')?.focus()}}}>
+    <summary className="te-circle" aria-label="Действия с задачей"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg></summary>
+    <div className="te-more-actions">
+     <button type="button" onClick={()=>{more.current?.removeAttribute('open');onToggleDone()}}>{draft.done?'Вернуть в работу':'Отметить выполненной'}</button>
+     <button type="button" className="te-danger" onClick={()=>{more.current?.removeAttribute('open');onDelete()}}>Удалить задачу</button>
+    </div>
+   </details>:<span aria-hidden="true"/>}
   </header>
   {phase===0&&<>
    <form className="te-title" onSubmit={e=>{e.preventDefault();next()}}>
@@ -135,8 +143,16 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
     :<button className="te-add-trigger" type="button" onClick={()=>setOpen('step')} disabled={draft.steps.length>=40}><TeIcon name="plus"/>Добавить подзадачу</button>}
    </div>
   </>}
-  <footer className="te-footer"><button type="button" className="te-primary" disabled={phase===0?!draft.title.trim():!valid} onClick={()=>phase===0?next():phase===1?go(2):onSave()}>{action}</button>
-   {phase===2&&editing&&<div className="te-edit-actions">{!draft.done&&<button type="button" disabled={!valid} onClick={onStart}>Начать фокус</button>}<button type="button" onClick={onToggleDone}>{draft.done?'Вернуть в работу':'Отметить выполненной'}</button><button type="button" className="te-danger" onClick={onDelete}>Удалить</button></div>}
+  <footer className="te-footer">
+   {phase===2&&<>
+    <div className="te-review-actions">
+     <button type="button" disabled={!editing||draft.done} aria-describedby={!editing?`${uid}-focus-hint`:undefined} onClick={onStart}>Начать фокус</button>
+     <button type="button" disabled={!canSaveDraft} onClick={onSaveDraft}>Сохранить черновик</button>
+    </div>
+    {!editing&&<p id={`${uid}-focus-hint`} className="te-focus-hint">Чтобы начать фокус, сначала сохрани задачу.</p>}
+    {editing&&!draft.done&&canSaveDraft&&<p className="te-focus-hint">Фокус запустится с сохранённой версией задачи.</p>}
+   </>}
+   <button type="button" className="te-primary" disabled={phase===0?!draft.title.trim():!valid} onClick={()=>phase===0?next():phase===1?go(2):onSave()}>{action}</button>
   </footer>
  </section>;
 }

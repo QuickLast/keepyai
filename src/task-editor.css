@@ -76,3 +76,16 @@
 .te button.te-primary:disabled{background:#e8e6e2;color:#69696d;opacity:1}
 
 .te-native-time input[type=time]{width:min(48%,9rem);min-height:44px;background:var(--te-fill);border-radius:11px;padding:4px 10px;text-align:left}
+
+.te--2 .te-review-row :is(small,select){font-size:14px;font-weight:400}
+.te-review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.te-review-actions button{min-height:44px;background:var(--te-card);border-radius:14px;font-size:14px;line-height:1.22;font-weight:620;padding:6px 5px}
+.te-review-actions button:disabled{color:var(--te-muted);background:#edebe7;opacity:1}
+.te-focus-hint{margin:0;text-align:center;color:var(--te-muted);font-size:12px;line-height:1.25}
+.te-more{position:relative;text-align:left}
+.te-more summary{cursor:pointer;list-style:none}
+.te-more summary::-webkit-details-marker{display:none}
+.te-more-actions{position:absolute;z-index:5;right:0;top:50px;width:min(224px,76vw);padding:4px;background:var(--te-card);border-radius:14px;box-shadow:0 6px 25px #29251b22}
+.te-more-actions button{min-height:44px;width:100%;text-align:left;padding:6px 10px;border-radius:10px;font-size:14px}
+.te-more-actions button:hover,.te-more-actions button:focus-visible{background:#f4f2ee}
+.te-more-actions .te-danger{color:#a12727}

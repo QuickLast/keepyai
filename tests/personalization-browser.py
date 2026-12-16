@@ -36,7 +36,7 @@ with sync_playwright() as pw:
   p.locator('input[type=time]').fill('23:43')
   button(p,'Дальше').click()
   p.get_by_label('Напомнить',exact=True).select_option('off')
-  button(p,'Создать задачу').click()
+  button(p,'Сохранить задачу').click()
   t=p.locator('.toast-created');expect(t).to_be_visible()
   assert t.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(27, 27, 28)'
   assert t.bounding_box()['y']>730
