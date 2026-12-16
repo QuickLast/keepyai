@@ -43,3 +43,5 @@
  .mx-picker .mx-heading strong{font-size:11px}
  .mx-toggle{font-size:14px}
 }
+
+.te-review-row.mx-toggle>.mx-icon{flex:0 0 20px}
