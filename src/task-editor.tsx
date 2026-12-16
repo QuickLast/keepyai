@@ -1,3 +1,6 @@
+import {TaskColorPicker,TaskColorTrigger} from './task-color-picker';
+import {taskAccent} from './task-color';
+import type {CSSProperties} from 'react';
 import {PriorityPicker} from './matrix';
 import { useId, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
@@ -12,6 +15,9 @@ type Props={draft:Task;phase:Phase;setPhase:(p:Phase)=>void;setDraft:(t:Task)=>v
 const icons:[TaskIcon,string][]=[['task','Дело'],['presentation','Презентация'],['mail','Почта'],['workout','Тренировка'],['read','Чтение'],['home','Дом']];
 const dateFormatter=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
 const pad=(n:number)=>String(n).padStart(2,'0');
+// iPadOS desktop mode reports a Mac UA but keeps its multi-touch hardware.
+const usesNativeTime=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||
+ (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const modulo=(n:number,limit:number)=>(n%limit+limit)%limit;
 
 function dateLabel(value:string){
@@ -49,7 +55,7 @@ function TimeColumn({value,max,label,step,change}:{value:number;max:number;label
 }
 
 export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,onStart,onToggleDone,onDelete,editing}:Props){
- const [open,setOpen]=useState<'icons'|'date'|'time'|'duration'|'lead'|'priority'|'step'|null>(null);
+ const [open,setOpen]=useState<'icons'|'color'|'date'|'time'|'duration'|'lead'|'priority'|'step'|null>(null);
  const [step,setStep]=useState('');
  const uid=useId();
  const update=(patch:Partial<Task>)=>setDraft({...draft,...patch});
@@ -64,6 +70,7 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
   const {snooze:_discard,...rest}=t;
   setDraft({...rest,id:id(),done:false,steps:t.steps.map(x=>({...x,done:false}))});go(2);
  };
+ const nativeTime=usesNativeTime();
  const [hours=0,mins=0]=draft.time.split(':').map(Number);
  const setTime=(h:number,m:number)=>update({time:pad(h)+':'+pad(m)});
  const planned=!!(draft.date&&draft.time);
@@ -77,7 +84,7 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
  const action=phase===0?'Дальше':phase===1?'Дальше':editing?'Сохранить':'Создать задачу';
  const heading=phase===1?'Когда?':editing?'Редактировать задачу':'Новая задача';
  const reminder=(n:number|null)=>n===null?'Не напоминать':n===0?'В момент начала':'За '+minutesText(n);
- return <section className={'te te--'+phase} aria-labelledby={uid} key={phase}>
+ return <section className={'te te--'+phase} style={taskAccent(draft.color) as CSSProperties} aria-labelledby={uid} key={phase}>
   <header className="te-header">
    <button type="button" className="te-circle" aria-label={phase===0?'Закрыть':'Назад'} onClick={()=>phase===0?onClose():go((phase-1) as Phase)}>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d={phase===0?'M6 6l12 12M18 6 6 18':'m14 5-7 7 7 7'}/></svg>
@@ -88,18 +95,21 @@ export function TaskEditor({draft,phase,setPhase,setDraft,tasks,onClose,onSave,o
    <form className="te-title" onSubmit={e=>{e.preventDefault();next()}}>
     <button className="te-glyph-btn" type="button" aria-label="Значок задачи" aria-expanded={open==='icons'} onClick={()=>toggle('icons')}><TaskGlyph name={draft.icon} size={24}/></button>
     <input aria-label="Название задачи" placeholder="Название задачи" maxLength={140} autoFocus value={draft.title} onChange={e=>update({title:e.target.value})} enterKeyHint="next"/>
+    <TaskColorTrigger value={draft.color} expanded={open==='color'} toggle={()=>toggle('color')}/>
    </form>
+   {open==='color'&&<TaskColorPicker current={draft.color} choose={color=>{update({color});setOpen(null)}} cancel={()=>setOpen(null)}/>}
    {open==='icons'&&<div className="te-icons" role="group" aria-label="Выбрать значок">{icons.map(([name,label])=><button type="button" key={name} onClick={()=>{update({icon:name});setOpen(null)}} aria-pressed={(draft.icon??'task')===name}><TaskGlyph name={name} size={22}/><span>{label}</span></button>)}</div>}
-   {recent.length>0&&<div className="te-recent"><div className="te-card"><p>Недавние задачи</p>{recent.map(t=><button type="button" className="te-recent-row" key={t.id} onClick={()=>copy(t)}><TaskGlyph name={t.icon} size={19}/><span>{t.title}</span><b aria-hidden="true">›</b></button>)}</div><p className="te-copy-note">Откроется копия со всеми настройками.</p></div>}
+   {recent.length>0&&<div className="te-recent"><div className="te-card"><p>Недавние задачи</p>{recent.map(t=><button type="button" className="te-recent-row" key={t.id} style={taskAccent(t.color) as CSSProperties} onClick={()=>copy(t)}><TaskGlyph name={t.icon} size={19}/><span>{t.title}</span><b aria-hidden="true">›</b></button>)}</div><p className="te-copy-note">Откроется копия со всеми настройками.</p></div>}
   </>}
   {phase>0&&<button type="button" className="te-title te-summary" onClick={()=>go(0)} aria-label={'Название задачи: '+draft.title}><TaskGlyph name={draft.icon} size={23}/><span>{draft.title}</span></button>}
   {phase===1&&<>
    <div className="te-group"><h3>День</h3><div className="te-chip-scroll" role="group" aria-label="День">{options.map(d=><button type="button" key={d} aria-pressed={draft.date===d} onClick={()=>update({date:d})}>{dateLabel(d)}</button>)}<button type="button" aria-expanded={open==='date'} onClick={()=>toggle('date')}>Другой день</button><button type="button" aria-pressed={!draft.date} onClick={()=>update({date:'',time:''})}>Без даты</button></div>
    {open==='date'&&<label className="te-inline"><span>Дата</span><input type="date" value={draft.date} onChange={e=>update({date:e.target.value,...(e.target.value?{}:{time:''})})}/></label>}</div>
-   <div className="te-group"><div className="te-label"><h3>Начало</h3><span>24 ч</span></div>
-   {draft.date?<><div className="te-wheel" role="group" aria-label="Начало"><div className="te-selection" aria-hidden="true"/><TimeColumn value={hours} max={23} label="Часы" step={1} change={h=>setTime(h,mins)}/><b aria-hidden="true">:</b><TimeColumn value={mins} max={59} label="Минуты" step={5} change={m=>setTime(hours,m)}/></div>
+   <div className="te-group"><div className="te-label"><h3>Начало</h3>{!nativeTime&&<span>24 ч</span>}</div>
+   {draft.date?(nativeTime?<><label className="te-inline te-native-time"><span>{draft.time?'Время':'Выбрать время'}</span><input type="time" aria-label="Начало" value={draft.time} step={60} onChange={e=>update({time:e.currentTarget.value})}/></label>
+   <div className="te-utilities"><span>{draft.time?'':'Время не выбрано'}</span>{draft.time&&<button type="button" onClick={()=>update({time:''})}>Сбросить</button>}</div></>:<><div className="te-wheel" role="group" aria-label="Начало"><div className="te-selection" aria-hidden="true"/><TimeColumn value={hours} max={23} label="Часы" step={1} change={h=>setTime(h,mins)}/><b aria-hidden="true">:</b><TimeColumn value={mins} max={59} label="Минуты" step={5} change={m=>setTime(hours,m)}/></div>
    <div className="te-utilities"><span>{!draft.time?'Время не выбрано':''}</span><button type="button" aria-expanded={open==='time'} onClick={()=>toggle('time')}>Ввести время</button>{draft.time&&<button type="button" onClick={()=>update({time:''})}>Сбросить</button>}</div>
-   {open==='time'&&<label className="te-inline"><span>Начало</span><input type="time" aria-label="Начало" value={draft.time} onChange={e=>update({time:e.target.value})}/></label>}</>:<p className="te-note">Без даты задача попадёт во входящие.</p>}</div>
+   {open==='time'&&<label className="te-inline"><span>Начало</span><input type="time" aria-label="Начало" value={draft.time} onChange={e=>update({time:e.target.value})}/></label>}</>):<p className="te-note">Без даты задача попадёт во входящие.</p>}</div>
    <div className="te-group"><div className="te-label"><h3>Длительность</h3><span>Обязательно</span></div>
     <div className="te-chip-scroll" role="group" aria-label="Длительность">{[15,30,45,60].map(n=><button type="button" key={n} aria-pressed={draft.minutes===n} onClick={()=>update({minutes:n})}>{minutesText(n)}</button>)}<button type="button" aria-expanded={open==='duration'} onClick={()=>toggle('duration')}>Своя</button></div>
     {open==='duration'&&<label className="te-inline"><span>Минуты</span><input type="number" aria-label="Длительность" min={1} max={720} step={1} inputMode="numeric" value={draft.minutes||''} onChange={e=>update({minutes:Math.min(720,Math.max(0,Math.floor(+e.target.value)))})}/></label>}

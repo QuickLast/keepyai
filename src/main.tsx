@@ -1,3 +1,4 @@
+import {taskAccent} from './task-color';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {blank,key,parse,day,id,remaining,formatTimer,minutesText,newTask,quietAt,type State,type Task,type Tone,type Character,type Notice} from './model';
@@ -15,6 +16,8 @@ import './planner-polish.css';
 import './input-polish.css';
 import './mascot-motion.css';
 import './welcome.css';
+import './personal-ui.css';
+import {AppIconSettings,appIcon,readAppIcon,type AppIconChoice} from './app-icon';
 import {firstReminderTask,firstReminderTime,welcomeSample} from './welcome';
 import {AccountDetails,profileName} from './account';
 import {adjustments,adjustTime,canAdjust,checkAt,type Adjustment} from './focus-time';
@@ -25,7 +28,7 @@ const characterStyles:Record<Character,string>={sun:'Прямо и по делу
 const tones:Record<Tone,string>={gentle:'Бережно',direct:'Прямо',strict:'Жёстко'};
 const tabs={today:'Сегодня',tasks:'Задачи',profile:'Профиль'} as const;
 type Tab=keyof typeof tabs;
-type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'backup'|'morning'|'shortcuts'|'intro'|'introTone'|'introReminder';
+type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'backup'|'appIcon'|'morning'|'shortcuts'|'intro'|'introTone'|'introReminder';
 const art=(name:string)=>import.meta.env.BASE_URL+'art/'+name;
 function Mascot({size=108,character='sun',mood='normal',tone}:{size?:number;character?:Character;mood?:'normal'|'happy'|'calm'|'icon';tone?:Tone}){
  const expression=tone==='gentle'?'happy':tone==='strict'?'calm':tone==='direct'?'normal':mood;
@@ -66,6 +69,16 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  const [draft,setDraft]=useState<Task|null>(null),[formPhase,setPhase]=useState<0|1|2>(0),[inboxOrigin,setInboxOrigin]=useState(false);
  const [doneTitle,setDoneTitle]=useState(''),[now,setNow]=useState(Date.now),[notice,setNotice]=useState<Notice|null>(null),[preview,setPreview]=useState(''),[message,setMessage]=useState(''),[storageError,setStorageError]=useState(false);
  useEffect(()=>{if(message!=='Задача создана.')return;const t=window.setTimeout(()=>setMessage(''),2600);return()=>window.clearTimeout(t)},[message]);
+ const [iconChoice,setIconChoice]=useState(()=>readAppIcon(scope));
+ const currentIcon=appIcon(iconChoice,s.character,now);
+ const chooseIcon=(value:AppIconChoice)=>{setIconChoice(value);try{localStorage.setItem(scope+':app-icon',value)}catch{setStorageError(true)}};
+ useEffect(()=>{
+   const link=document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+   if(!link)return;
+   const before=link.getAttribute('href');
+   link.setAttribute('href',currentIcon.image);
+   return ()=>{if(before)link.setAttribute('href',before)};
+ },[currentIcon.image]);
  const [previewIndex,setPreviewIndex]=useState(0);
  useEffect(()=>{
    if(screen!=='tone'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -211,6 +224,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  const complete=(task:Task)=>{update(p=>({...p,tasks:p.tasks.map(t=>t.id===task.id?{...t,done:true}:t),focus:p.focus?.id===task.id?null:p.focus}));setDoneTitle(task.title);setScreen('done')};
  const start=(task:Task)=>{if(!Number.isInteger(task.minutes)||task.minutes<1||task.minutes>720)return;setMessage('');if(s.focus&&s.focus.id!==task.id){setMessage('Сначала закончи текущий фокус.');setScreen('focus');return}if(!s.focus){const total=task.minutes*60000;save({focus:{id:task.id,total,left:total,end:Date.now()+total}})}setNotice(null);setScreen('focus')};
  const bumpFocus=(minutes:Adjustment)=>update(p=>adjustTime(p,minutes,Date.now()));
+ const toggleFocus=()=>update(p=>{const f=p.focus;if(!f)return p;const timestamp=Date.now();if(remaining(f,timestamp)<=0)return p;return {...p,focus:f.end===null?{...f,end:timestamp+f.left}:{...f,end:null,left:remaining(f,timestamp)}}});
  const focusMark=s.focus?.end==null?'':'step:'+s.focus.end;
  const focusCheck=screen==='focus'&&Boolean(s.focus?.end&&!s.focus.warned&&s.notifications&&left>0&&left<=checkAt(s.focus.total)&&!s.seen.includes(focusMark)&&!quietAt(s,now));
  const acknowledgeFocus=()=>update(p=>p.focus?{...p,focus:{...p.focus,warned:true}}:p);
@@ -239,7 +253,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  const progress=(total:number,done:number)=><div className="progress" style={{'--progress':String(total?done/total*100:0)+'%'} as React.CSSProperties}><span>{done}/{total}</span></div>;
  const showDate=new Intl.DateTimeFormat('ru',screen==='today'&&scheduleDay!==todays?{weekday:'long'}:{weekday:'long',day:'numeric',month:'long'}).format(new Date(scheduleDay+'T12:00:00'));
  const toggleSteps=(task:Task,index:number)=>update(p=>({...p,tasks:p.tasks.map(t=>t.id===task.id?{...t,steps:t.steps.map((x,i)=>i===index?{...x,done:!x.done}:x)}:t)}));
- const taskList=(tasks:Task[])=>tasks.length?<div className="timeline">{tasks.map(t=><button key={t.id} className={'task-line '+(t.id===lead?.id?'highlight':'')+(t.done?' completed':'')} onClick={()=>edit(t,screen==='inbox')}><time>{t.time||'—'}</time><div className="task-node"/>{t.done?<Icon name="check"/>:<TaskGlyph name={t.icon??inferTaskIcon(t.title)}/>}<span><b>{t.title}</b><small>{t.done?'Готово':minutesText(t.minutes)} <i style={{width:Math.min(96,t.minutes/15*22)}}/></small></span></button>)}</div>:<p className="empty small">Здесь пока нет задач.</p>;
+ const taskList=(tasks:Task[])=>tasks.length?<div className="timeline">{tasks.map(t=><button key={t.id} style={taskAccent(t.color) as React.CSSProperties} className={'task-line '+(t.id===lead?.id?'highlight':'')+(t.done?' completed':'')} onClick={()=>edit(t,screen==='inbox')}><time>{t.time||'—'}</time><div className="task-node"/>{t.done?<Icon name="check"/>:<TaskGlyph name={t.icon??inferTaskIcon(t.title)}/>}<span><b>{t.title}</b><small>{t.done?'Готово':minutesText(t.minutes)} <i style={{width:Math.min(96,t.minutes/15*22)}}/></small></span></button>)}</div>:<p className="empty small">Здесь пока нет задач.</p>;
  const changeDay=(change:number)=>{const d=new Date(scheduleDay+'T12:00:00');d.setDate(d.getDate()+change);setScheduleDay(day(d))};
  const selectedDate=new Date(scheduleDay+'T12:00:00');
  const dayTitle=scheduleDay===todays?'Сегодня':new Intl.DateTimeFormat('ru',{day:'numeric',month:'long'}).format(selectedDate);
@@ -253,7 +267,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  return <div className={'app '+(baseScreen?'with-tabs':'')}>
  {corrupt!==null&&<div role="alert" className="failure">Старые данные не прочитались. Они сохранены: скачай копию или восстанови исправный файл в профиле. До этого изменения не записываются.</div>}
  {storageError&&<div role="alert" className="failure">На устройстве не удалось сохранить изменения. Скачай резервную копию.</div>}
- {message&&<div className="toast" role="status">{message}<button aria-label="Закрыть сообщение" onClick={()=>setMessage('')}>×</button></div>}
+ {message&&<div className={'toast'+(message==='Задача создана.'?' toast-created':'')} role="status" inert={isNoticeOpen}>{message==='Задача создана.'&&<Icon name="check" size={19}/>}<span className="toast-copy">{message}</span><button aria-label="Закрыть сообщение" onClick={()=>setMessage('')}>×</button></div>}
  <main key={screen+':'+(screen==='form'?formPhase:0)} className={'screen-stage screen-'+screen} ref={stage} inert={isNoticeOpen}>
  {screen==='intro'&&<>
  <div className="welcome-step">Знакомство · 1 из 3</div>
@@ -277,13 +291,13 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  </form>
  <div className="bottom"><button className="btn primary" type="submit" form="first-reminder">Поставить напоминание</button><Btn variant="tertiary" onClick={()=>doneWelcome()}>Пропустить</Btn></div></>}
  {(screen==='today'||screen==='tasks')&&<>
- <div className="dayhead"><div><p>{showDate}</p><h1>{screen==='today'?dayTitle:tabs[screen]}</h1></div>{scheduled.length>0&&progress(scheduled.length,completed)}</div>
+ <div className="dayhead"><div><p>{showDate}</p><h1>{screen==='today'?dayTitle:tabs[screen]}</h1></div><div className="dayhead-extra">{screen==='today'&&<button className="dayhead-badge" aria-label="Иконка KipiAI" onClick={()=>setScreen('appIcon')}><img src={currentIcon.image} alt="" width={46} height={46}/></button>}{scheduled.length>0&&progress(scheduled.length,completed)}</div></div>
  {screen==='today'?<>
  {scheduled.length===0?<div className="empty-today">
  <div className="empty-today-hero"><Mascot size={152} character={s.character}/><div><h2>С чего начнём?</h2><p>Добавь одно дело. Я напомню, когда пора будет начать.</p></div></div>
  {anyDated&&planTitle}
  <div className="bottom"><Btn onClick={()=>edit()}>Добавить задачу</Btn></div></div>:<>
- {lead?<section className="lead"><div className="lead-text"><p><i/> {lead.time?'Начало в '+lead.time:'В плане'} · {minutesText(lead.minutes)}</p><h2>{lead.title}</h2><p>{lead.steps.find(x=>!x.done)?.label||'Начни с первого небольшого шага.'}</p></div><Mascot character={s.character}/></section>:<section className="empty hero"><div><h2>{scheduleDay===todays?'На сегодня всё':'Всё выполнено'}</h2><p>Все задачи на этот день выполнены.</p></div><Mascot character={s.character} mood="happy"/></section>}
+ {lead?<section className="lead" style={taskAccent(lead.color) as React.CSSProperties}><div className="lead-text"><p><i/> {lead.time?'Начало в '+lead.time:'В плане'} · {minutesText(lead.minutes)}</p><h2><span className="lead-task-glyph"><TaskGlyph name={lead.icon??inferTaskIcon(lead.title)} size={18}/></span>{lead.title}</h2><p>{lead.steps.find(x=>!x.done)?.label||'Начни с первого небольшого шага.'}</p></div><Mascot character={s.character}/></section>:<section className="empty hero"><div><h2>{scheduleDay===todays?'На сегодня всё':'Всё выполнено'}</h2><p>Все задачи на этот день выполнены.</p></div><Mascot character={s.character} mood="happy"/></section>}
  <Btn onClick={()=>lead?start(lead):edit()}>{lead?(s.focus?.id===lead.id?'Открыть фокус':'Начать'):'Добавить задачу'}</Btn>
   {canSeeMorning&&scheduleDay===todays&&<button className="btn section-action morning-action" onClick={()=>setScreen('morning')}>Утренний план ›</button>}
  {planTitle}
@@ -302,13 +316,14 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  {screen==='matrix'&&<><Header title="Задачи" back={()=>go('tasks')}/><Matrix tasks={s.tasks} edit={t=>edit(t)} completeTask={t=>update(p=>({...p,focus:p.focus?.id===t.id?null:p.focus,tasks:p.tasks.map(item=>item.id===t.id?{...item,done:!item.done}:item)}))}/></>}
  {screen==='inbox'&&<><Header title="Задачи" back={()=>go('tasks')}/><h1>Входящие</h1><p className="sub">Дела без даты. Открой задачу, чтобы поставить её в план.</p>{taskList(inbox)}<div className="bottom"><Btn onClick={()=>edit({...newTask('')},true,false)}>Добавить во входящие</Btn></div></>}
  {screen==='profile'&&<>
- <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{s.name||'Мой аккаунт'}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} mood="happy"/></div>
+ <div className="profile-hero"><div><p className="sub">Профиль</p><h1>{s.name||'Мой аккаунт'}</h1><button className="plain sub" onClick={()=>setScreen('data')}>Аккаунт и данные <span>›</span></button></div><Mascot character={s.character} tone={s.tone}/></div>
  <div className="two profile-tiles"><button className="card" onClick={()=>setScreen('notices')}><span aria-hidden className="material-round">{'\uE7F4'}</span><b>Уведомления</b><small>{s.history.length} в журнале</small></button><button className="card" onClick={()=>setScreen('tone')}><span aria-hidden className="material-round">{'\uE050'}</span><b>Тон</b><small>{tones[s.tone]}</small></button></div>
- <div className="profile-list"><Row title="Образы и голоса" icon="profile" value={characterNames[s.character]} onClick={()=>{setPreview('');setScreen('characters')}}/><Row title="Команды Siri" icon="today" onClick={()=>setScreen('shortcuts')}/><Row title="Тихие часы" icon="clock" value={s.quiet?'Включены':'Выкл.'} onClick={()=>openSettings('profile')}/><Row title="Экран блокировки" icon="bell" value={pushEndpoint&&pushEnv==='available'?'Включён':undefined} onClick={()=>openPush('profile')}/><Row title="Резервное копирование" icon="backup" onClick={()=>setScreen('backup')}/></div>
+ <div className="profile-list"><Row title="Образы и голоса" icon="profile" value={characterNames[s.character]} onClick={()=>{setPreview('');setScreen('characters')}}/><button className="profile-app-icon" onClick={()=>setScreen('appIcon')}><img src={currentIcon.image} alt="" width={30} height={30}/><b>Иконка приложения</b><Icon name="next" size={16}/></button><Row title="Команды Siri" icon="today" onClick={()=>setScreen('shortcuts')}/><Row title="Тихие часы" icon="clock" value={s.quiet?'Включены':'Выкл.'} onClick={()=>openSettings('profile')}/><Row title="Экран блокировки" icon="bell" value={pushEndpoint&&pushEnv==='available'?'Включён':undefined} onClick={()=>openPush('profile')}/><Row title="Резервное копирование" icon="backup" onClick={()=>setScreen('backup')}/></div>
  <p className="local-note">{email?'Задачи хранятся только в этом браузере.':'Задачи остаются в этом браузере. Вход не обязателен.'}</p>
  {openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}
  {signOut&&<Btn variant="tertiary" disabled={leaving||pushBusy} onClick={async()=>{setLeaving(true);try{if(pushEndpoint){await serialized(async()=>{await removePush(scope,pushEndpoint);lastSync.current='';systemScheduled.current.clear()});setPushEndpoint(null)}await signOut()}catch{setMessage('Не получилось выйти или отключить пуши на этом устройстве. Проверь интернет и попробуй снова.')}finally{setLeaving(false)}}}>Выйти из аккаунта</Btn>}
  </>}
+ {screen==='appIcon'&&<><Header title={tab==='today'?'Сегодня':'Профиль'} back={()=>go(tab)}/><AppIconSettings choice={iconChoice} character={s.character} now={now} choose={chooseIcon}/></>}
  {screen==='characters'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Образы и голоса</h1><div className="character-showcase card" data-character={s.character}><Mascot size={108} character={s.character} tone={s.tone}/><h2>{characterNames[s.character]}</h2><small>{characterStyles[s.character]}</small></div><div className="characters">
  {(Object.keys(characterNames) as Character[]).map(c=><button className={'card character-card '+(s.character===c?'chosen':'')} key={c} aria-pressed={s.character===c} onClick={()=>{save({character:c});setPreview(gallery(c))}}><span className={'portrait '+c}><Mascot size={74} character={c} mood="icon"/></span><span><b>{characterNames[c]}</b><small>{characterStyles[c]}</small></span>{s.character===c?<Icon name="check"/>:<Icon name="next"/>}</button>)}
  </div><div className="card sample" aria-live="polite"><b>{characterNames[s.character]} · пример</b><p>{preview||'Выбери персонажа, чтобы прочитать его подсказку.'}</p></div><div className="bottom"><Btn onClick={()=>go('profile')}>Готово</Btn></div></>}
@@ -324,19 +339,19 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  <AppleSwitch label="Тихие часы" checked={s.quiet} onChange={quiet=>save({quiet})}/>
  {s.quiet&&<><label>С <input aria-label="Тихие часы с" type="time" value={s.quietStart} onChange={e=>e.target.value&&save({quietStart:e.target.value})}/></label><label>До <input aria-label="Тихие часы до" type="time" value={s.quietEnd} onChange={e=>e.target.value&&save({quietEnd:e.target.value})}/></label></>}
  </div><div className="bottom"><Btn variant="white" onClick={()=>openPush('reminderSettings')}>Экран блокировки</Btn><Btn onClick={()=>{const example=lead??{...newTask(),title:'Доделать презентацию'};const n=buildNudge({event:'start',tone:s.tone,character:s.character,title:example.title,privacy:s.privacy?'hidden':'full',seed:Date.now()});setNotice({...n,task:'',at:Date.now(),character:s.character,tone:s.tone})}}>Показать пример в приложении</Btn></div></>}
- {screen==='lockPush'&&<><Header title={pushParent==='notices'?'Уведомления':pushParent==='profile'?'Профиль':'Напоминания'} back={()=>setScreen(pushParent)}/><h1 className="smaller">Экран блокировки</h1>{systemPushConfigured&&<p className="sub">Пуши напомнят о задаче, даже когда KeepyAI закрыт.</p>}
+ {screen==='lockPush'&&<><Header title={pushParent==='notices'?'Уведомления':pushParent==='profile'?'Профиль':'Напоминания'} back={()=>setScreen(pushParent)}/><h1 className="smaller">Экран блокировки</h1>{systemPushConfigured&&<p className="sub">Пуши напомнят о задаче, даже когда KipiAI закрыт.</p>}
  {systemPushConfigured&&<section className="card push-settings" aria-label="Системные уведомления">
  <h3>На экране блокировки</h3>
- {!signOut?<><p>Войди в аккаунт, чтобы получать пуши, когда KeepyAI закрыт.</p>{openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}</>
- :pushEnv==='install'?<p>В Safari нажми «Поделиться» → «На экран Домой». Затем открой KeepyAI с иконки и включи уведомления здесь.</p>
+ {!signOut?<><p>Войди в аккаунт, чтобы получать пуши, когда KipiAI закрыт.</p>{openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}</>
+ :pushEnv==='install'?<p>В Safari нажми «Поделиться» → «На экран Домой». Затем открой KipiAI с иконки и включи уведомления здесь.</p>
  :pushEnv==='unsupported'?<p>Этот браузер не поддерживает системные уведомления. Для iPhone нужна iOS 16.4 или новее.</p>
- :<><p>{pushEnv==='denied'?'Уведомления запрещены. Разреши их в системных настройках KeepyAI.':'На это устройство придут напоминания о старте задач на ближайшие 7 дней.'}</p>
+ :<><p>{pushEnv==='denied'?'Уведомления запрещены. Разреши их в системных настройках KipiAI.':'На это устройство придут напоминания о старте задач на ближайшие 7 дней.'}</p>
  {pushEndpoint&&<><AppleSwitch label="Показывать название задачи в пуше" checked={showPushNames&&!s.privacy} onChange={checked=>{
    try{localStorage.setItem(scope+':push-names',checked?'yes':'no')}catch{}
    setShowPushNames(checked);if(checked&&s.privacy)save({privacy:false});
  }}/><p>Название видно на экране блокировки, если iOS показывает превью. Оно остаётся на устройстве.</p></>}
  {pushEndpoint?<><Btn disabled={pushBusy||pushEnv==='denied'} onClick={testSystemPush}>Отправить тестовый пуш</Btn><Btn variant="tertiary" disabled={pushBusy} onClick={disableSystemPush}>Выключить на этом устройстве</Btn></>:<Btn disabled={pushBusy||pushEnv==='denied'} onClick={enableSystemPush}>Включить системные уведомления</Btn>}</>}
- {pushError&&<p role="status">Изменения пока не передались серверу. Проверь интернет и снова открой KeepyAI.</p>}
+ {pushError&&<p role="status">Изменения пока не передались серверу. Проверь интернет и снова открой KipiAI.</p>}
  {pushResult&&<p role="status">{pushResult}</p>}
  </section>}{!systemPushConfigured&&<p className="card sample">Системные пуши в этой сборке не подключены.</p>}</>}
  {screen==='data'&&<><Header title="Профиль" back={()=>go('profile')}/><AccountDetails name={s.name} email={email} authenticated={!!signOut} onSave={name=>{save({name});go('profile')}}/></>}
@@ -344,7 +359,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  <p className="sub">Скачай задачи и настройки в файл перед сменой браузера или устройства.</p>
  <p className="local-note">Файл содержит личные данные. Храни его в надёжном месте. При восстановлении текущие задачи и настройки заменятся данными из файла.</p>
  <div className="bottom">
- <Btn onClick={()=>{const u=URL.createObjectURL(new Blob([(corrupt??JSON.stringify(s,null,2))],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='KeepyAI-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}}>Скачать копию</Btn>
+ <Btn onClick={()=>{const u=URL.createObjectURL(new Blob([(corrupt??JSON.stringify(s,null,2))],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='KipiAI-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}}>Скачать копию</Btn>
  <Btn variant="white" onClick={()=>file.current?.click()}>Восстановить из копии</Btn><input hidden ref={file} type="file" accept=".json,application/json" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{if(f.size>8000000)throw Error('Копия слишком большая');const next=parse(await f.text());if(window.confirm('Заменить текущие задачи и настройки данными из этой копии?')){setCorrupt(null);update(previous=>({...next,name:signOut?previous.name:profileName(next.name,undefined,false)}));setMessage('Копия восстановлена.')}}catch(err){setMessage(err instanceof Error?err.message:'Не удалось прочитать копию. Данные не изменены.')}}}/>
  </div></>}
  {screen==='form'&&draft&&<TaskEditor draft={draft} phase={formPhase} setPhase={setPhase} setDraft={setDraft} tasks={s.tasks} onClose={closeForm} onSave={()=>{saveTask();if(!s.tasks.some(t=>t.id===draft.id)&&draft.title.trim()&&draft.minutes>=1)setMessage('Задача создана.')}} editing={s.tasks.some(t=>t.id===draft.id)} onStart={()=>{if(draft.title.trim()&&draft.minutes>=1){saveTask();start(draft)}}} onToggleDone={()=>{update(p=>({...p,focus:p.focus?.id===draft.id?null:p.focus,tasks:p.tasks.map(t=>t.id===draft.id?{...t,done:!t.done}:t)}));closeForm()}} onDelete={()=>{if(window.confirm('Удалить задачу «'+draft.title+'»?')){update(p=>({...p,focus:p.focus?.id===draft.id?null:p.focus,tasks:p.tasks.filter(t=>t.id!==draft.id)}));closeForm()}}}/>}
@@ -366,11 +381,15 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
    </button>
  })}</div>
  {focusTask.steps.length>0&&<div className="card settings focus-steps">{focusTask.steps.map((x,i)=><label className="step" key={i}><input type="checkbox" checked={x.done} onChange={()=>toggleSteps(focusTask,i)}/>{x.label}</label>)}</div>}
- <div className="bottom"><div className="two"><Btn variant="white" disabled={left===0} onClick={()=>{update(p=>{const f=p.focus;if(!f)return p;const timestamp=Date.now();return {...p,focus:f.end===null?{...f,end:timestamp+f.left}:{...f,end:null,left:remaining(f,timestamp)}}})}}>{s.focus.end===null?'Продолжить':'Пауза'}</Btn><Btn variant="white" onClick={()=>go(tab)}>Свернуть</Btn></div><Btn onClick={()=>complete(focusTask)}>Закончить</Btn></div>
+ <div className="bottom"><div className="two"><Btn variant="white" disabled={left===0} onClick={toggleFocus}>{s.focus.end===null?'Продолжить':'Пауза'}</Btn><Btn variant="white" onClick={()=>go(tab)}>Свернуть</Btn></div><Btn onClick={()=>complete(focusTask)}>Закончить</Btn></div>
  </>}
  {screen==='done'&&<><Header title="Выполнено" back={()=>go('today')}/><div className="done-center"><Mascot size={128} character={s.character} mood="happy"/><h1>Готово!</h1><h3>{doneTitle}</h3><p className="sub">Вот теперь можно и выдохнуть.</p></div><div className="bottom"><Btn onClick={()=>go('today')}>К плану дня</Btn></div></>}
  </main>
- {baseScreen&&s.focus&&focusTask&&<button disabled={isNoticeOpen} className="miniplayer" onClick={()=>setScreen('focus')}> <Icon name="clock"/> <span>{focusTask.title}</span><b>{formatTimer(left)}</b><Icon name="next" size={16}/></button>}
+ {baseScreen&&s.focus&&focusTask&&<section className="miniplayer" aria-label="Свёрнутый фокус" inert={isNoticeOpen}>
+  <button type="button" className="mini-summary" onClick={()=>setScreen('focus')} aria-label={'Открыть фокус: '+focusTask.title}><span className="mini-dot"/><span className="mini-copy"><b>{focusTask.title}</b><small>{formatTimer(left)}{left>0&&s.focus.end===null?' · На паузе':''}</small></span></button>
+  <button type="button" className="mini-control mini-toggle" onClick={toggleFocus} disabled={left===0} aria-label={s.focus.end===null?'Продолжить фокус':'Поставить фокус на паузу'}><span aria-hidden className="mini-glyph">{s.focus.end===null?'\uE037':'\uE034'}</span></button>
+  <button type="button" className="mini-control" onClick={()=>setScreen('focus')} aria-label="Развернуть фокус"><span aria-hidden className="mini-glyph">{'\uF1E1'}</span></button>
+ </section>}
  <nav className="tabs" aria-label="Основная навигация" hidden={!baseScreen} inert={isNoticeOpen}><div>{(Object.keys(tabs) as Tab[]).map(t=><button key={t} aria-current={screen===t?'page':undefined} onClick={()=>{if(t==='today')setScheduleDay(day());go(t)}}><NavigationGlyph name={t}/>{tabs[t]}</button>)}</div><button className="fab" aria-label="Добавить задачу" onClick={()=>edit()}><Icon name="add" size={30}/></button></nav>
  {notice&&<div className="nudge-back" onClick={()=>setNotice(null)}><section ref={dialogRef} className="nudge" role="dialog" aria-modal="true" aria-label="Напоминание Кипи" onClick={e=>e.stopPropagation()}><button className="circle" aria-label="Закрыть напоминание" onClick={()=>setNotice(null)}><Icon name="close"/></button><Mascot size={90} character={notice.character} tone={notice.tone}/><small>{notice.task?'Напоминание':'Пример напоминания'}</small><h2>{notice.title}</h2><p>{notice.body}</p><Btn onClick={()=>{const task=s.tasks.find(t=>t.id===notice.task);setNotice(null);if(task){if(s.focus)setScreen('focus');else start(task)}}}>{notice.task?s.focus?s.focus.id===notice.task?'Открыть фокус':'Вернуться к текущему фокусу':'Начать':'Понятно'}</Btn>
  {notice.task&&s.focus?.id!==notice.task&&<Btn variant="tertiary" onClick={()=>{const task=notice.task;update(p=>({...p,tasks:p.tasks.map(t=>t.id===task?{...t,snooze:Date.now()+900000}:t)}));setNotice(null)}}>Напомнить через 15 минут</Btn>}</section></div>}

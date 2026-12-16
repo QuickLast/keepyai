@@ -22,7 +22,7 @@ async function equalSecret(input:string,expected:string){
 async function send(target:string,keys:Keys,phrase:string,id?:string):Promise<Status>{
  try{
   const verified=await subscription({endpoint:target,keys});
-  const details=webPush.generateRequestDetails(verified,JSON.stringify({title:"KeepyAI",body:body(phrase),...(id?{id}:{})}),{
+  const details=webPush.generateRequestDetails(verified,JSON.stringify({title:"KipiAI",body:body(phrase),...(id?{id}:{})}),{
     TTL:300,urgency:"normal",contentEncoding:"aes128gcm",vapidDetails:{subject,publicKey,privateKey}
   });
   const headers=new Headers();

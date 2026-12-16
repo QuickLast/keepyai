@@ -30,8 +30,8 @@ with sync_playwright() as pw:
  p.get_by_role('button',name='+5 мин',exact=True).click()
  p.get_by_role('button',name='Пауза',exact=True).click();expect(p.get_by_text('На паузе',exact=True)).to_be_visible()
  before=p.locator('.timer').inner_text(); p.reload()
- p.locator('.miniplayer').click();expect(p.locator('.timer')).to_have_text(before)
- p.get_by_role('button',name='Продолжить',exact=True).click();p.reload();p.locator('.miniplayer').click();expect(p.get_by_text('В фокусе',exact=True)).to_be_visible()
+ p.get_by_role('button',name='Развернуть фокус',exact=True).click();expect(p.locator('.timer')).to_have_text(before)
+ p.get_by_role('button',name='Продолжить',exact=True).click();p.reload();p.get_by_role('button',name='Развернуть фокус',exact=True).click();expect(p.get_by_text('В фокусе',exact=True)).to_be_visible()
  p.get_by_role('button',name='Закончить',exact=True).click();expect(p.get_by_role('heading',name='Готово!')).to_be_visible()
  p.get_by_role('button',name='К плану дня').click();expect(p.locator('.task-line.completed')).to_have_count(1)
  nav('Профиль');shot('04-profile')
@@ -79,5 +79,5 @@ with sync_playwright() as pw:
  for i,path in enumerate(files):
   im=Image.open(path);x=(i%3)*410+10;y=(i//3)*880+23
   canvas.paste(im,(x,y));draw.text((x+4,y-15),path.stem,fill='#1b1b1c')
- canvas.save(outs/'KeepyAI — мобильные экраны.png')
+ canvas.save(outs/'KipiAI — мобильные экраны.png')
  print('PASS: /keepi/, SW control and offline reload, task/edit, focus pause +5 reload and completion, character switch, private live reminder, backup validation, 320/390 px.')

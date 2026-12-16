@@ -28,8 +28,8 @@ export function AuthGate({render,mascot}:{render:(session:Session|null,signOut?:
  useSwipeBack(!!cloud&&!session&&!loading&&!busy&&showLogin&&(publicDemo||register),back,register?'register':'login');
  if(!configured)return render(null);
  if(!cloud&&publicDemo)return render(null);
- if(!cloud)return <main className="app"><h1>KeepyAI</h1><p role="alert">Настройки входа заполнены не полностью. Проверь адрес Supabase и publishable key.</p></main>;
- if(loading)return <main className="app"><h1>KeepyAI</h1><p role="status">Проверяем вход…</p></main>;
+ if(!cloud)return <main className="app"><h1>KipiAI</h1><p role="alert">Настройки входа заполнены не полностью. Проверь адрес Supabase и publishable key.</p></main>;
+ if(loading)return <main className="app"><h1>KipiAI</h1><p role="status">Проверяем вход…</p></main>;
  if(session)return render(session,async()=>{
   const {error}=await cloud.auth.signOut({scope:'local'});
   if(error)throw error;
@@ -51,7 +51,7 @@ export function AuthGate({render,mascot}:{render:(session:Session|null,signOut?:
   }catch{setError('Не получилось связаться с сервисом входа. Проверь интернет и попробуй снова.');}
   finally{setBusy(false);}
  }
- return <main className="app auth"><div className="auth-mascot">{mascot}</div><h1>{register?'Создать аккаунт':'Войти в KeepyAI'}</h1>
+ return <main className="app auth"><div className="auth-mascot">{mascot}</div><h1>{register?'Создать аккаунт':'Войти в KipiAI'}</h1>
  <p className="sub">Данные задач остаются на этом устройстве. Аккаунт разделяет дела на общем устройстве, но не синхронизирует их.</p>
  {publicDemo&&<p className="local-note">Публичный тест. Используй тестовый адрес и новый пароль, который нигде больше не используется. Почта не подтверждается.</p>}
  <form onSubmit={submit} className="auth-form">

@@ -3,7 +3,7 @@ import {buildNudge} from './nudges.ts';
 
 export type PushReminder={id:string;at:string;body:string};
 export type PushContext={hidden:boolean;items:Record<string,{due:number;kind:'start'|'ahead'|'snoozed';name?:string}>};
-export const systemPushBody=(s:State,body:string)=>s.privacy?'Открой KeepyAI, чтобы посмотреть задачу.':body;
+export const systemPushBody=(s:State,body:string)=>s.privacy?'Открой KipiAI, чтобы посмотреть задачу.':body;
 export const taskStartMarker=(taskId:string,due:number,snooze?:number)=>'start:'+taskId+':'+due+':'+(snooze??0);
 
 function stableNumber(str:string){

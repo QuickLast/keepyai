@@ -1,5 +1,5 @@
 /**
- * KeepyAI • authored Russian copy. No network calls, tracking or model required.
+ * KipiAI • authored Russian copy. No network calls, tracking or model required.
  * Pick only after scheduling checks: permission, quiet hours, daily cap, per-task
  * exclusions. Use 'return' for an actual paused session, 'finish' at timer expiry;
  * never auto-complete a task. Don't invent a first step: pass a real subtask.
@@ -354,9 +354,9 @@ const withoutStep: Record<NudgeCharacter, Record<NudgeTone, readonly string[]>> 
 }
 
 const privateLines = [
-  'Есть напоминание. Открой KeepyAI.',
+  'Есть напоминание. Открой KipiAI.',
   'Кипи напоминает. Подробности в приложении.',
-  'Открой KeepyAI, когда будет удобно.',
+  'Открой KipiAI, когда будет удобно.',
 ]
 
 function short(value: string, limit: number): string {
@@ -385,7 +385,7 @@ export function buildNudge(o: NudgeOptions): Nudge {
   if (o.privacy === 'name') return { id: 'name', title: 'Кипи', body: 'Кипи напоминает' }
   if (o.privacy !== 'full') {
     const { id, body } = pick(privateLines, 'private', o)
-    return { id, title: 'KeepyAI', body }
+    return { id, title: 'KipiAI', body }
   }
   const who = o.character ?? 'sun'
   const step = short(o.step ?? '', 62)
@@ -394,7 +394,7 @@ export function buildNudge(o: NudgeOptions): Nudge {
   const lines = noStep ? withoutStep[who][o.tone] : copy[who][o.event][o.tone]
   const group = [who, o.tone, noStep ? 'noStep' : o.event].join('.')
   const { id, body } = pick(lines, group, o)
-  const title = short(o.title, 48) || 'KeepyAI'
+  const title = short(o.title, 48) || 'KipiAI'
   return { id, title, body: hasStep ? body + (body.endsWith('?') ? ' ' : ': ') + step : body }
 }
 

@@ -1,0 +1,39 @@
+.te-color-trigger{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:12px}
+.te-color-trigger>span,.te-color-swatches i{
+ background:var(--task-accent,#ff7800);height:22px;width:22px;border-radius:50%;
+ border:1px solid #2222;display:block
+}
+.te-color-panel{margin-top:-4px;background:var(--paper,#fff);border-radius:18px;padding:14px;display:grid;gap:12px}
+.te-color-panel h3{margin:0;font-size:17px}
+.te-color-swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.te-color-swatches button{min-height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:12px}
+.te-color-swatches button[aria-pressed=true]{border-color:#2229;background:#f7f6f3}
+.te-color-swatches i{width:26px;height:26px}
+.te-color-custom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.te-color-custom label{display:grid;gap:4px;font-size:14px;font-weight:600;min-width:0}
+.te-color-custom input{width:100%;height:44px;min-width:0;border:1px solid #ddd7cc;border-radius:10px;background:#fff;color:#1b1b1c;padding:6px 9px;font-size:16px;box-sizing:border-box}
+.te-color-panel p{margin:0;font-size:14px;line-height:1.35}
+.te-color-warning{padding:10px;border-radius:10px;background:#fff0d9;color:#663810}
+.te-color-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.te-color-actions button{min-height:44px;border-radius:12px;background:#f5f4f1;padding:6px 10px;font-size:14px}
+.te-color-actions button:last-child{font-weight:650;color:#fff;background:#c65500}
+.te-color-actions button:disabled{opacity:.55}
+.te[style*="--task-accent"] .te-title :is(.task-glyph,.te-glyph-btn),.te-recent-row[style*="--task-accent"] .task-glyph{color:var(--task-accent)}
+.timeline .task-line[style*="--task-accent"] :is(.task-node,small i){background:var(--task-accent)}
+.timeline .task-line[style*="--task-accent"]>.task-glyph,.app .lead[style*="--task-accent"] .lead-task-glyph{color:var(--task-accent)}
+.lead-task-glyph{vertical-align:-2px;margin-right:7px;display:inline-flex!important;color:var(--orange,#ff7800)}
+.app .lead[style*="--task-accent"] .lead-text>p:first-child i{background:var(--task-accent)}
+.te-title input{min-width:0}
+.te-title.te-summary>span:last-child{min-width:0;overflow-wrap:anywhere}
+/* The chosen accent stays inside this task. Keep call-to-action labels readable. */
+.te[style*="--task-accent"]{
+ --te-accent:var(--task-accent);
+ --orange:var(--task-accent);
+ --keepy-focus-line:var(--task-accent);
+ --keepy-caret:var(--task-accent);
+ --keepy-focus-halo:color-mix(in srgb,var(--task-accent) 18%,transparent);
+}
+.te[style*="--task-accent"] :is(button.te-primary,.te-chip-scroll button[aria-pressed=true]){
+ color:var(--task-cta-text,#fff);
+ border:1px solid color-mix(in srgb,var(--task-accent) 85%,#1b1b1c);
+}

@@ -72,3 +72,5 @@
 .te-title input{font-size:17px}
 .screen-form>.te{flex:1}
 .te button.te-primary:disabled{background:#e8e6e2;color:#69696d;opacity:1}
+
+.te-native-time input[type=time]{width:min(48%,9rem);min-height:44px;background:var(--te-fill);border-radius:11px;padding:4px 10px;text-align:left}

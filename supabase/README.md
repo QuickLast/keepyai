@@ -1,4 +1,4 @@
-# KeepyAI Web Push — сервер тестовой PWA
+# KipiAI Web Push — сервер тестовой PWA
 
 Реальный Web Push (VAPID + AES128GCM) для Safari/iPhone, Chromium и Firefox. Серверный маршрут **keepyai-push** принимает JSON POST. Создание подписки и системное разрешение остаются на iPhone. Установка тестовой PWA должна быть через Safari → «На экран Домой» и HTTPS; запрос разрешения запускается по нажатию. Для iOS требуется 16.4+.
 

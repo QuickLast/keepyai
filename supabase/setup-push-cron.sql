@@ -6,7 +6,7 @@ do $$
 begin
   if (select count(*) from vault.decrypted_secrets where name='keepyai_project_url' and decrypted_secret ~ '^https://[a-z0-9]+\.supabase\.co$')<>1
   or (select count(*) from vault.decrypted_secrets where name='keepyai_push_cron_secret' and length(decrypted_secret)>=43)<>1 then
-    raise exception 'Missing or invalid KeepyAI Vault configuration.';
+    raise exception 'Missing or invalid KipiAI Vault configuration.';
   end if;
 end $$;
 select cron.schedule('keepyai-push-dispatch', '* * * * *', $cron$

@@ -27,6 +27,6 @@ export function MorningCommand({scope,enabled,onChange}:{scope:string;enabled:bo
       catch{setFeedback('Не удалось сохранить настройку. Разреши хранение данных в браузере.')}
     }}/></div>
     {feedback&&<p role="status">{feedback}</p>}
-    <p className="local-note">Ссылка открывается в браузере. Задачи видны там, где ты их создал. Настройки «Команд» KeepyAI не проверяет.</p>
+    <p className="local-note">Ссылка открывается в браузере. Задачи видны там, где ты их создал. Настройки «Команд» KipiAI не проверяет.</p>
   </>;
 }

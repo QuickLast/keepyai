@@ -13,7 +13,7 @@ export const pushEnvironment=()=>{
 };
 async function getPushWorker(){
  const registration=await navigator.serviceWorker.getRegistration();
- if(!registration?.active)throw Error('Обнови KeepyAI и снова открой его с экрана «Домой».');
+ if(!registration?.active)throw Error('Обнови KipiAI и снова открой его с экрана «Домой».');
  return registration;
 }
 const contextCache=(scope:string)=>'keepyai-notification-context:'+scope;
@@ -35,7 +35,7 @@ type PushAction=
  |{action:'unsubscribe'|'test';endpoint:string;body?:string}
  |{action:'sync';endpoint:string;reminders:PushReminder[]};
 export async function callPush(body:PushAction){
- if(!cloud)throw Error('Войди в аккаунт KeepyAI.');
+ if(!cloud)throw Error('Войди в аккаунт KipiAI.');
  const {data,error}=await cloud.functions.invoke('keepyai-push',{body,timeout:14000});
  if(error||data?.ok!==true){
   if(!navigator.onLine)throw Error('Нет интернета. Подключись и попробуй снова.');
@@ -49,7 +49,7 @@ export async function subscribePush(scope:string){
  if(!systemPushConfigured||pushEnvironment()!=='available')throw Error('Системные уведомления здесь недоступны.');
  // Call from the click handler before the first asynchronous browser operation.
  const result=await Notification.requestPermission();
- if(result!=='granted')throw Error(result==='denied'?'Разреши уведомления KeepyAI в настройках устройства.':'Уведомления не разрешены.');
+ if(result!=='granted')throw Error(result==='denied'?'Разреши уведомления KipiAI в настройках устройства.':'Уведомления не разрешены.');
  const registration=await getPushWorker();
  let sub=await registration.pushManager.getSubscription();
  let needsRollback=false;

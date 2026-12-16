@@ -32,7 +32,7 @@ with sync_playwright() as pw:
  def open_login():
   p.get_by_role('navigation').get_by_role('button',name='Профиль').click()
   p.get_by_role('button',name='Войти в аккаунт').click()
-  expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
+  expect(p.get_by_role('heading',name='Войти в KipiAI')).to_be_visible()
  if public_demo:
   skip_intro(p)
   expect(p.get_by_role('heading',name='Сегодня')).to_be_visible()
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
   p.get_by_role('button',name='Продолжить без входа').click()
   expect(p.get_by_role('heading',name='Сегодня')).to_be_visible()
   open_login()
- expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
+ expect(p.get_by_role('heading',name='Войти в KipiAI')).to_be_visible()
  p.evaluate("""localStorage.setItem('keepi-ai.v1', JSON.stringify({guestSentinel:true}))""")
  def auth(email,create=False,secret='local-only-pass'):
   expect(p.get_by_label('Как к вам обращаться?')).to_have_count(0)
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
  def logout():
   p.get_by_role('navigation').get_by_role('button',name='Профиль').click()
   p.get_by_role('button',name='Выйти из аккаунта').click()
-  expect(p.get_by_role('heading',name='Войти в KeepyAI')).to_be_visible()
+  expect(p.get_by_role('heading',name='Войти в KipiAI')).to_be_visible()
  auth('one@example.test',True);expect(p.get_by_role('heading',name='Сегодня')).to_be_visible();task('Задача A')
  p.reload();expect(p.get_by_role('heading',name='Задача A')).to_be_visible()
  p.get_by_role('navigation').get_by_role('button',name='Профиль').click()
