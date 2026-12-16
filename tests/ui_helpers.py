@@ -4,8 +4,11 @@ def button(page, name):
  return page.get_by_role('button',name=name,exact=True)
 
 def skip_intro(page):
- if button(page,'Продолжить без входа').is_visible():
-  button(page,'Продолжить без входа').click()
+ guest=button(page,'Продолжить без входа')
+ # The auth gate can briefly render only a loading state on a new browser profile.
+ guest.or_(page.get_by_role('navigation',name='Основная навигация')).first.wait_for()
+ if guest.is_visible():
+  guest.click()
 
 def create_task(page,title,when=None,duration=None,step=None,notify=False,icon=None):
  page.get_by_role('navigation').get_by_role('button',name='Добавить задачу').click()
