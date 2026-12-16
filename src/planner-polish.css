@@ -2,21 +2,31 @@
 @font-face{font-family:KeepySolid;src:url('/icons/keepy-solid.woff') format('woff');font-display:block;font-weight:900}
 .material-round,.solid-calendar{font-family:KeepyMaterial,sans-serif;font-style:normal;font-weight:400;display:inline-grid;flex:none;place-items:center;line-height:1;font-synthesis:none;white-space:nowrap;letter-spacing:normal}
 .solid-calendar{font-family:KeepySolid,sans-serif;font-weight:900;font-size:19px;width:24px;height:24px}.nav-glyph{font-size:24px;width:24px;height:24px}
-.app{padding-top:max(46px,calc(env(safe-area-inset-top) + 24px))}
+/* The system bar is already covered by the inset; don't stack another header
+   gutter over it. Keep the system gesture strip clear at the other end. */
+.app{
+ --keepy-safe-top:env(safe-area-inset-top,0px);
+ --keepy-safe-bottom:env(safe-area-inset-bottom,0px);
+ --keepy-tab-bottom:max(8px,var(--keepy-safe-bottom));
+ padding-top:max(20px,calc(var(--keepy-safe-top) + 6px));
+ padding-bottom:max(12px,var(--keepy-safe-bottom));
+}
+.app.with-tabs{padding-bottom:calc(var(--keepy-tab-bottom) + 86px)}
+.app.with-tabs:has(.miniplayer){padding-bottom:calc(var(--keepy-tab-bottom) + 140px)}
 .btn{min-height:56px}.btn.tertiary{text-decoration:none}
 .btn.tertiary:hover{text-decoration:underline;text-underline-offset:4px}
-.tabs{grid-template-columns:minmax(0,1fr) 66px;gap:16px;bottom:max(15px,calc(env(safe-area-inset-bottom) + 14px))}
+.tabs{grid-template-columns:minmax(0,1fr) 66px;gap:16px;bottom:var(--keepy-tab-bottom)}
 .tabs div{min-height:66px;padding:6px;gap:4px}.tabs div button{min-height:54px}.tabs [aria-current=page]{background:#fff9f2}
 .tabs [aria-current=page] :is(.material-round,.solid-calendar){color:var(--orange)}
 .fab{width:66px;height:66px}
-.miniplayer{bottom:calc(max(15px,calc(env(safe-area-inset-bottom) + 14px)) + 74px)}
+.miniplayer{bottom:calc(var(--keepy-tab-bottom) + 74px)}
 .dayhead{min-height:73px}.dayhead strong{font-variant-numeric:tabular-nums}
 .dayhead h1,.profile-hero h1{font-size:clamp(34px,10.5vw,44px);font-weight:770}
 .empty-today{display:flex;flex-direction:column;flex:1;min-height:0;gap:24px}
 .empty-today-hero{flex:1;display:grid;align-content:center;justify-items:center;text-align:center;gap:20px;min-height:300px;padding:10px 0}
 .empty-today-hero h2{font-size:clamp(27px,8vw,34px);line-height:1.12}
 .empty-today-hero p{margin:8px auto 0;color:var(--muted);max-width:275px;line-height:1.45}
-.empty-today .bottom{padding-top:0}.app.with-tabs:has(.screen-today .empty-today){padding-bottom:calc(127px + env(safe-area-inset-bottom))}
+.empty-today .bottom{padding-top:0}
 .timeline{margin-inline:-8px;isolation:isolate;gap:4px}
 .task-line{grid-template-columns:52px 10px 22px minmax(0,1fr);gap:8px;min-height:60px;padding-inline:8px}
 .task-line>span:last-child{min-width:0}.task-line b{display:block;line-height:1.22}.task-line>svg,.task-line .task-glyph{color:var(--muted)}
@@ -91,7 +101,7 @@
 .screen-tone .row i{flex:none}
 .screen-tone .row{min-height:68px}
 @media(max-height:740px){
- .app{padding-top:max(36px,calc(env(safe-area-inset-top) + 18px))}
+ .app{padding-top:max(14px,calc(var(--keepy-safe-top) + 6px))}
  .screen-focus .focus-ring{width:min(68vw,222px);gap:4px}
  .screen-focus .focus-ring>.mascot,.screen-focus .keepy-focus-check-spacer{width:98px!important;height:98px!important}
  .screen-focus .timer{font-size:36px}
