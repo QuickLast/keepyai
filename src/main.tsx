@@ -18,7 +18,7 @@ import './mascot-motion.css';
 import './welcome.css';
 import './personal-ui.css';
 import {TodayMascot} from './today-mascot';
-import {AppIconSettings,appIcon,readAppIcon,type AppIconChoice} from './app-icon';
+import {AppIconSettings,appIcon} from './app-icon';
 import {firstReminderTask,firstReminderTime,welcomeSample} from './welcome';
 import {AccountDetails,profileName} from './account';
 import {adjustments,adjustTime,canAdjust,checkAt,type Adjustment} from './focus-time';
@@ -70,16 +70,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  const [draft,setDraft]=useState<Task|null>(null),[formPhase,setPhase]=useState<0|1|2>(0);
  const [doneTitle,setDoneTitle]=useState(''),[now,setNow]=useState(Date.now),[notice,setNotice]=useState<Notice|null>(null),[preview,setPreview]=useState(''),[message,setMessage]=useState(''),[storageError,setStorageError]=useState(false);
  useEffect(()=>{if(message!=='Задача создана.')return;const t=window.setTimeout(()=>setMessage(''),2600);return()=>window.clearTimeout(t)},[message]);
- const [iconChoice,setIconChoice]=useState(()=>readAppIcon(scope));
- const currentIcon=appIcon(iconChoice,s.character);
- const chooseIcon=(value:AppIconChoice)=>{setIconChoice(value);try{localStorage.setItem(scope+':app-icon',value)}catch{setStorageError(true)}};
- useEffect(()=>{
-   const link=document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-   if(!link)return;
-   const before=link.getAttribute('href');
-   link.setAttribute('href',currentIcon.image);
-   return ()=>{if(before)link.setAttribute('href',before)};
- },[currentIcon.image]);
+ const currentIcon=appIcon();
  const [previewIndex,setPreviewIndex]=useState(0);
  useEffect(()=>{
    if(screen!=='tone'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -324,7 +315,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  {openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}
  {signOut&&<Btn variant="tertiary" disabled={leaving||pushBusy} onClick={async()=>{setLeaving(true);try{if(pushEndpoint){await serialized(async()=>{await removePush(scope,pushEndpoint);lastSync.current='';systemScheduled.current.clear()});setPushEndpoint(null)}await signOut()}catch{setMessage('Не получилось выйти или отключить пуши на этом устройстве. Проверь интернет и попробуй снова.')}finally{setLeaving(false)}}}>Выйти из аккаунта</Btn>}
  </>}
- {screen==='appIcon'&&<><Header title={tab==='today'?'Сегодня':'Профиль'} back={()=>go(tab)}/><AppIconSettings choice={iconChoice} character={s.character} choose={chooseIcon}/></>}
+ {screen==='appIcon'&&<><Header title={tab==='today'?'Сегодня':'Профиль'} back={()=>go(tab)}/><AppIconSettings/></>}
  {screen==='characters'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Образы и голоса</h1><div className="character-showcase card" data-character={s.character}><Mascot size={108} character={s.character} tone={s.tone}/><h2>{characterNames[s.character]}</h2><small>{characterStyles[s.character]}</small></div><div className="characters">
  {(Object.keys(characterNames) as Character[]).map(c=><button className={'card character-card '+(s.character===c?'chosen':'')} key={c} aria-pressed={s.character===c} onClick={()=>{save({character:c});setPreview(gallery(c))}}><span className={'portrait '+c}><Mascot size={74} character={c} mood="icon"/></span><span><b>{characterNames[c]}</b><small>{characterStyles[c]}</small></span>{s.character===c?<Icon name="check"/>:<Icon name="next"/>}</button>)}
  </div><div className="card sample" aria-live="polite"><b>{characterNames[s.character]} · пример</b><p>{preview||'Выбери персонажа, чтобы прочитать его подсказку.'}</p></div><div className="bottom"><Btn onClick={()=>go('profile')}>Готово</Btn></div></>}

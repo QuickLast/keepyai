@@ -1,6 +1,9 @@
-import {localScene} from './app-icon';
 import type {Character} from './model';
 import './today-mascot.css';
+
+function localScene(hour:number){
+ return hour<6||hour>=23?'sleep':hour<11?'breakfast':hour<18?'work':'tv';
+}
 
 export function TodayMascot({character,now,large=false}:{character:Character;now:number;large?:boolean}){
  const scene=localScene(new Date(now).getHours());
