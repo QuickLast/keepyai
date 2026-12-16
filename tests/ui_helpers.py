@@ -4,7 +4,7 @@ def button(page, name):
  return page.get_by_role('button',name=name,exact=True)
 
 def skip_intro(page):
- if button(page,'Настроить Кипи').is_visible():
+ if button(page,'Продолжить без входа').is_visible():
   button(page,'Продолжить без входа').click()
 
 def create_task(page,title,when=None,duration=None,step=None,notify=False,icon=None):

@@ -13,6 +13,8 @@ import {TaskEditor} from './task-editor';
 import './style.css';
 import './planner-polish.css';
 import './input-polish.css';
+import './welcome.css';
+import {firstReminderTask,firstReminderTime,welcomeSample} from './welcome';
 import {AccountDetails,profileName} from './account';
 import {adjustments,adjustTime,canAdjust,checkAt,type Adjustment} from './focus-time';
 import {useSwipeBack} from './swipe-back';
@@ -22,7 +24,7 @@ const characterStyles:Record<Character,string>={sun:'Прямо и по делу
 const tones:Record<Tone,string>={gentle:'Бережно',direct:'Прямо',strict:'Жёстко'};
 const tabs={today:'Сегодня',tasks:'Задачи',profile:'Профиль'} as const;
 type Tab=keyof typeof tabs;
-type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'backup'|'morning'|'shortcuts'|'intro'|'introTone';
+type Screen=Tab|'matrix'|'form'|'focus'|'done'|'inbox'|'tone'|'characters'|'notices'|'reminderSettings'|'lockPush'|'data'|'backup'|'morning'|'shortcuts'|'intro'|'introTone'|'introReminder';
 const art=(name:string)=>import.meta.env.BASE_URL+'art/'+name;
 function Mascot({size=108,character='sun',mood='normal',tone}:{size?:number;character?:Character;mood?:'normal'|'happy'|'calm'|'icon';tone?:Tone}){
  const expression=tone==='gentle'?'happy':tone==='strict'?'calm':tone==='direct'?'normal':mood;
@@ -55,6 +57,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
    if(email||localStorage.getItem('keepyai.welcome-v1')||localStorage.getItem(scope))return 'today';
    return 'intro';
  }catch{return 'today'}}),[tab,setTab]=useState<Tab>('today');
+ const [firstTime,setFirstTime]=useState(firstReminderTime),[firstTitle,setFirstTitle]=useState(''),[firstError,setFirstError]=useState('');
  const [draft,setDraft]=useState<Task|null>(null),[formPhase,setPhase]=useState<0|1|2>(0),[inboxOrigin,setInboxOrigin]=useState(false);
  const [doneTitle,setDoneTitle]=useState(''),[now,setNow]=useState(Date.now),[notice,setNotice]=useState<Notice|null>(null),[preview,setPreview]=useState(''),[message,setMessage]=useState(''),[storageError,setStorageError]=useState(false);
  useEffect(()=>{if(message!=='Задача создана.')return;const t=window.setTimeout(()=>setMessage(''),2600);return()=>window.clearTimeout(t)},[message]);
@@ -129,7 +132,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
    finally{setPushBusy(false)}
  };
  const save=(change:Partial<State>)=>update(prev=>({...prev,...change}));
- useEffect(()=>{if(corrupt!==null||screen==='intro'||screen==='introTone')return;try{localStorage.setItem(scope,JSON.stringify(s));setStorageError(false)}catch{setStorageError(true)}},[s,corrupt,scope,screen]);
+ useEffect(()=>{if(corrupt!==null||screen.startsWith('intro'))return;try{localStorage.setItem(scope,JSON.stringify(s));setStorageError(false)}catch{setStorageError(true)}},[s,corrupt,scope,screen]);
  useEffect(()=>{const poll=()=>setNow(Date.now());const t=setInterval(poll,500);window.addEventListener('focus',poll);document.addEventListener('visibilitychange',poll);return()=>{clearInterval(t);window.removeEventListener('focus',poll);document.removeEventListener('visibilitychange',poll)}},[]);
  useEffect(()=>{
    window.scrollTo(0,0);
@@ -185,7 +188,17 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  useEffect(()=>{if(screen==='morning'&&!canSeeMorning)setScreen('today')},[screen,canSeeMorning]);
  const openSettings=(from:'profile'|'notices')=>{setSettingsParent(from);setScreen('reminderSettings')};
  const openPush=(from:'profile'|'notices'|'reminderSettings')=>{setPushParent(from);setScreen('lockPush')};
- const doneWelcome=(login=false)=>{try{localStorage.setItem('keepyai.welcome-v1','1')}catch{};go('today');if(login&&openLogin)openLogin()};
+ const doneWelcome=(login=false,task?:Task)=>{
+  const next=task?{...s,tasks:[...s.tasks,task]}:s;
+  try{localStorage.setItem(scope,JSON.stringify(next));localStorage.setItem('keepyai.welcome-v1','1')}catch{setStorageError(true);return}
+  if(task){update(next);setScheduleDay(task.date);setMessage('Задача создана.')}
+  go('today');if(login&&openLogin)openLogin()
+ };
+ const stageFirst=()=>{
+  const task=firstReminderTask(firstTitle,firstTime.date,firstTime.time);
+  if(!task){setFirstError('Введи название задачи и выбери время в будущем.');return}
+  setFirstError('');doneWelcome(false,{...task,icon:inferTaskIcon(task.title)})
+ };
  const saveTask=()=>{if(!draft||!draft.title.trim()||!Number.isInteger(draft.minutes)||draft.minutes<1||draft.minutes>720)return;const t={...draft,title:draft.title.trim(),icon:draft.icon??inferTaskIcon(draft.title),time:draft.date?draft.time:''};
  const previous=s.tasks.find(x=>x.id===t.id);
  if(previous&&(t.date!==previous.date||t.time!==previous.time||t.lead!==previous.lead))delete t.snooze;
@@ -238,14 +251,26 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  {message&&<div className="toast" role="status">{message}<button aria-label="Закрыть сообщение" onClick={()=>setMessage('')}>×</button></div>}
  <main key={screen+':'+(screen==='form'?formPhase:0)} className={'screen-stage screen-'+screen} ref={stage} inert={isNoticeOpen}>
  {screen==='intro'&&<>
- <div className="intro-hero"><Mascot size={192} mood="happy"/><h1>Привет, я Кипи</h1><p className="sub">Выбери одно дело. Я подскажу, с чего начать.</p></div>
- <div className="bottom"><Btn onClick={()=>setScreen('introTone')}>Настроить Кипи</Btn>{openLogin&&<Btn variant="white" onClick={()=>doneWelcome(true)}>У меня есть аккаунт</Btn>}<Btn variant="tertiary" onClick={()=>doneWelcome()}>Продолжить без входа</Btn></div></>}
+ <div className="welcome-step">Знакомство · 1 из 3</div>
+ <h1 className="smaller">Выбери Кипи</h1><p className="sub">С кем тебе проще начать? Образ можно сменить в любое время.</p>
+ <div className="welcome-stack"><div className="welcome-picture"><Mascot size={102} character={s.character} mood="happy"/></div>
+ <div className="intro-picker" aria-label="Персонаж">{(Object.keys(characterNames) as Character[]).map(who=><button key={who} className="card" aria-pressed={s.character===who} onClick={()=>save({character:who})}><Mascot size={46} character={who}/>{characterNames[who]}</button>)}</div></div>
+ <div className="bottom"><Btn onClick={()=>setScreen('introTone')}>Дальше</Btn>{openLogin&&<Btn variant="white" onClick={()=>doneWelcome(true)}>У меня есть аккаунт</Btn>}<Btn variant="tertiary" onClick={()=>doneWelcome()}>Продолжить без входа</Btn></div></>}
  {screen==='introTone'&&<>
- <Header title="Кипи" back={()=>setScreen('intro')}/><h1 className="smaller">Как напоминать?</h1><p className="sub">Выбери тон. Его можно сменить в любое время.</p>
- <div className="card intro-options">{(Object.keys(tones) as Tone[]).map(t=><button className="row" key={t} aria-pressed={s.tone===t} onClick={()=>save({tone:t})}><span className="row-label">{tones[t]}</span>{s.tone===t&&<Icon name="check"/>}</button>)}</div>
- <div className="intro-picker" aria-label="Персонаж">{(Object.keys(characterNames) as Character[]).map(who=><button key={who} className="card" aria-pressed={s.character===who} onClick={()=>save({character:who})}><Mascot size={54} character={who} tone={s.tone}/>{characterNames[who]}</button>)}</div>
- <p className="card sample intro-preview">{buildNudge({event:'start',tone:s.tone,character:s.character,title:'',privacy:'full',seed:0}).body}</p>
- <div className="bottom"><Btn onClick={()=>doneWelcome()}>Продолжить без входа</Btn></div></>}
+ <Header title="Кипи" back={()=>setScreen('intro')}/><div className="welcome-step">Знакомство · 2 из 3</div><h1 className="smaller">Тон напоминаний</h1><p className="sub">Одна и та же задача. Сравни, как Кипи предложит начать.</p>
+ <div className="welcome-picture"><Mascot size={102} character={s.character} tone={s.tone}/></div>
+ <div className="filters" role="group" aria-label="Тон напоминаний">{(Object.keys(tones) as Tone[]).map(t=><button key={t} aria-pressed={s.tone===t} onClick={()=>save({tone:t})}>{tones[t]}</button>)}</div>
+ <div className="card welcome-preview" aria-live="polite"><small>Доделать презентацию</small><p>{welcomeSample[s.character][s.tone]}</p></div>
+ <div className="bottom"><Btn onClick={()=>setScreen('introReminder')}>Дальше</Btn></div></>}
+ {screen==='introReminder'&&<>
+ <Header title="Кипи" back={()=>setScreen('introTone')}/><div className="welcome-step">Знакомство · 3 из 3</div><h1 className="smaller">Первое напоминание</h1><p className="sub">Кипи напомнит в открытом приложении. Системные уведомления можно настроить отдельно в профиле после входа.</p>
+ <form id="first-reminder" className="card welcome-fields" onSubmit={e=>{e.preventDefault();stageFirst()}}>
+  <label>Задача<input autoComplete="off" maxLength={140} required placeholder="Например, открыть презентацию" value={firstTitle} onChange={e=>{setFirstTitle(e.target.value);setFirstError('')}}/></label>
+  <label>Дата<input type="date" min={day()} required value={firstTime.date} onChange={e=>{setFirstTime({...firstTime,date:e.target.value});setFirstError('')}}/></label>
+  <label>Время<input type="time" required value={firstTime.time} onChange={e=>{setFirstTime({...firstTime,time:e.target.value});setFirstError('')}}/></label>
+  {firstError&&<p role="alert">{firstError}</p>}
+ </form>
+ <div className="bottom"><button className="btn primary" type="submit" form="first-reminder">Поставить напоминание</button><Btn variant="tertiary" onClick={()=>doneWelcome()}>Пропустить</Btn></div></>}
  {(screen==='today'||screen==='tasks')&&<>
  <div className="dayhead"><div><p>{showDate}</p><h1>{screen==='today'?dayTitle:tabs[screen]}</h1></div>{scheduled.length>0&&progress(scheduled.length,completed)}</div>
  {screen==='today'?<>
