@@ -7,7 +7,7 @@ with sync_playwright() as pw:
  c=b.new_context(viewport={'width':393,'height':852},has_touch=True,is_mobile=True)
  p=c.new_page();p.goto(sys.argv[1]);skip_intro(p)
  p.wait_for_function('navigator.serviceWorker.controller !== null')
- profile(p);button(p,'Образы и голоса').click()
+ profile(p);p.get_by_role('button',name='Образы и голоса',exact=False).click()
  for char,kind,n in [('Сова','owl','keepy-owl-curious'),('Мопс','pug','keepy-pug-sidestep'),('Солнце','sun','keepy-sun-warm')]:
   p.get_by_role('button',name=char,exact=False).first.click()
   portrait=p.locator('.character-showcase .mascot')
