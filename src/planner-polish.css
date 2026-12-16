@@ -2,7 +2,7 @@
 @font-face{font-family:KeepySolid;src:url('/icons/keepy-solid.woff') format('woff');font-display:block;font-weight:900}
 .material-round,.solid-calendar{font-family:KeepyMaterial,sans-serif;font-style:normal;font-weight:400;display:inline-grid;flex:none;place-items:center;line-height:1;font-synthesis:none;white-space:nowrap;letter-spacing:normal}
 .solid-calendar{font-family:KeepySolid,sans-serif;font-weight:900;font-size:19px;width:24px;height:24px}.nav-glyph{font-size:24px;width:24px;height:24px}
-.app{padding-top:max(30px,calc(env(safe-area-inset-top) + 10px))}
+.app{padding-top:max(46px,calc(env(safe-area-inset-top) + 24px))}
 .btn{min-height:56px}.btn.tertiary{text-decoration:none}
 .btn.tertiary:hover{text-decoration:underline;text-underline-offset:4px}
 .tabs{grid-template-columns:minmax(0,1fr) 66px;gap:16px;bottom:max(15px,calc(env(safe-area-inset-bottom) + 14px))}
@@ -51,7 +51,7 @@
 @media(min-width:351px) and (max-width:415px){.profile-hero h1{font-size:clamp(28px,8.5vw,36px)}}
 .profile-hero h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:max(8px,calc(env(safe-area-inset-top) + 6px));width:min(calc(100% - 32px),394px);min-height:44px;box-shadow:0 6px 24px #21170d20}
-@media(max-height:850px){
+@media(max-height:930px){
  .screen-focus{gap:10px}
  .screen-focus .focus-ring{width:min(71vw,264px);margin-block:4px}
  .screen-focus .focus-title h1{font-size:clamp(24px,7vw,32px)}
@@ -59,4 +59,54 @@
  .screen-focus .bottom{gap:8px;padding-top:12px}
  .screen-focus :is(.white,.soft,.tertiary){min-height:46px}
  .screen-focus .focus-steps .step{min-height:44px}
+}
+
+
+/* Keep the day controls with their heading rather than after a long timeline. */
+.plan-title{gap:4px;flex-wrap:wrap}
+.plan-title h3{font-size:clamp(20px,5.5vw,22px)}
+.plan-title .day-picker{gap:0;white-space:nowrap;margin-right:-6px}
+.plan-title .day-picker button{font-weight:560}
+.plan-title .day-picker button:nth-child(2){font-size:15px;min-width:65px;padding-inline:1px}
+.plan-title .day-picker button:is(:first-child,:last-child){min-width:44px}
+.empty-today .plan-title{margin:0;order:-1}
+.morning-action{align-self:flex-start;margin-bottom:-10px}
+.shortcut-guide{padding:18px 22px 18px 38px;line-height:1.45;margin:0}
+.shortcut-guide li+li{margin-top:10px}
+.shortcut-link{display:grid;min-width:0;gap:8px;font-weight:650}
+.shortcut-link input{font-weight:400;width:100%}
+
+/* The original tick marks never rotate. Only the SVG arc and its tip advance. */
+.focus-ring .focus-arc{position:absolute;inset:0;width:100%;height:100%;color:var(--orange);pointer-events:none;z-index:1}
+.focus-adjust{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,16px)}
+.focus-adjust button{display:grid;align-content:center;justify-items:center;gap:2px;border-radius:50%;width:clamp(56px,16vw,66px);aspect-ratio:1;flex:none;background:var(--paper);font-variant-numeric:tabular-nums;padding:0}
+.focus-adjust button b{font-size:21px;line-height:1.05;font-weight:660;letter-spacing:-.03em}
+.focus-adjust button small{font-size:12px;line-height:1}
+.focus-adjust button:disabled{opacity:.42}
+.focus-adjust button:active:not(:disabled){background:var(--soft)}
+.profile-tiles .card{justify-items:start;grid-template-columns:minmax(0,1fr)}
+.profile-tiles .card .material-round{justify-self:start}
+.profile-tiles .card b{font-size:clamp(13px,4.1vw,16px)}
+.screen-tone .row-label small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+.screen-tone .row i{flex:none}
+.screen-tone .row{min-height:68px}
+@media(max-height:740px){
+ .app{padding-top:max(36px,calc(env(safe-area-inset-top) + 18px))}
+ .screen-focus .focus-ring{width:min(68vw,222px);gap:4px}
+ .screen-focus .focus-ring>.mascot,.screen-focus .keepy-focus-check-spacer{width:98px!important;height:98px!important}
+ .screen-focus .timer{font-size:36px}
+ .screen-focus .focus-title h1{font-size:25px}
+ .screen-focus .focus-title .sub{font-size:14px}
+ .screen-focus .keepy-focus-check-bubble{font-size:14px;padding:.7em}
+ .screen-focus .focus-adjust button{width:54px}
+ .screen-focus .inner-header{margin-bottom:0}
+}
+
+.screen-focus .btn.focus-yes{width:max-content;min-height:44px;padding-inline:24px;align-self:center}
+.screen-tone .row:not(:has(i))::before{content:'';flex:none;width:21px}
+.screen-focus .focus-ring{flex:none}
+.screen-focus .keepy-focus-check-face{grid-template-columns:minmax(0,1fr)}
+.screen-focus .keepy-focus-check-face>.mascot{width:100%!important;max-width:128px}
+@media(min-height:741px) and (max-height:930px){
+ .screen-focus .focus-title h1{font-size:clamp(24px,6.8vw,30px)}
 }

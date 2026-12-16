@@ -29,7 +29,7 @@
 .te-chip-scroll{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:3px;margin:-3px;scrollbar-width:none}
 .te-chip-scroll::-webkit-scrollbar{display:none}
 .te-chip-scroll button{border-radius:999px;background:var(--te-fill);padding:0 14px;min-height:46px;white-space:nowrap;flex-shrink:0}
-.te-chip-scroll button[aria-pressed=true]{background:var(--te-accent);font-weight:650}
+.te-chip-scroll button[aria-pressed=true]{background:var(--te-accent);color:white;font-weight:650}
 .te-wheel{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:6px;border-radius:24px;background:var(--te-card);text-align:center;padding:8px 22%;font-variant-numeric:tabular-nums}
 .te-selection{position:absolute;inset:auto 12px 50%;height:42px;transform:translateY(50%);border-radius:12px;background:#efeeed;pointer-events:none}
 .te-time-column{position:relative;display:grid;grid-template-rows:repeat(2,32px) 42px repeat(2,32px);width:100%;touch-action:none}
@@ -54,20 +54,20 @@
 .te-add input{flex:1;max-width:none;min-width:0}
 .te-add-trigger{justify-self:start;display:flex;align-items:center;gap:14px;padding:0 16px;min-height:44px;font-weight:650;border-radius:12px}
 .te-footer{display:grid;gap:8px;margin-top:auto;padding-top:6px}
-.te button.te-primary{min-height:56px;width:100%;border-radius:999px;background:var(--te-accent);color:#1b1b1c;font-size:17px;font-weight:670;padding:9px 16px}
+.te button.te-primary{min-height:56px;width:100%;border-radius:999px;background:var(--te-accent);color:white;font-size:17px;font-weight:670;padding:9px 16px}
 .te-edit-actions{display:grid;gap:3px}
 .te-edit-actions button{min-height:44px;border-radius:12px}
 .te-edit-actions .te-danger{color:#a12727}
 .te :is(.te-title,.te-wheel,.te-inline,.te-add,.te-review-row):focus-within{box-shadow:0 0 0 2px var(--te-accent),0 0 0 5px #ff780026}
 .te :is(.te-title,.te-wheel,.te-inline,.te-add,.te-review-row) :is(input,select):focus{outline:none}
-.te button:focus-visible{outline:2px solid #914200;outline-offset:2px}
+.te button:focus-visible{outline:2px solid var(--orange,#ff7800);outline-offset:2px}
 @media(min-height:740px){.te--0 .te-footer,.te--1 .te-footer{padding-top:16px}}
 @media(max-width:360px){.te{gap:17px}.te-review-row{gap:8px}.te-review-row select{max-width:46%}.te-wheel{padding-inline:18%}}
 @media(prefers-reduced-motion:no-preference){.te :is(.te-title,.te-wheel,.te-inline,.te-add,.te-review-row,.te-primary){transition:box-shadow .16s ease,background-color .16s ease}}
 .te .task-glyph{color:var(--te-accent)}
 .te-title>.te-glyph-btn{width:44px}
 .te-notice-hint{margin:0 0 8px;padding-left:32px;font-size:13px;color:var(--te-muted)}
-.te :is(.te-title,.te-wheel,.te-inline,.te-add,.te-review-row):focus-within{box-shadow:0 0 0 1px var(--keepy-focus-line,#E57516),0 0 0 4px var(--keepy-focus-halo,#FF780029)}
+.te :is(.te-title,.te-wheel,.te-inline,.te-add,.te-review-row):focus-within{box-shadow:0 0 0 1px var(--keepy-focus-line,var(--orange,#ff7800)),0 0 0 4px var(--keepy-focus-halo,#FF780029)}
 @media(forced-colors:active){.te :is(.te-title,.te-wheel,.te-inline,.te-add,.te-review-row):focus-within{outline:2px solid Highlight;outline-offset:3px}}
 .te-title input{font-size:17px}
 .screen-form>.te{flex:1}

@@ -1,5 +1,5 @@
 import {cloud} from './auth';
-import type {PushReminder} from './push-plan';
+import type {PushContext,PushReminder} from './push-plan';
 
 const publicKey=String(import.meta.env.VITE_KEEPY_VAPID_PUBLIC_KEY??'').trim();
 export const systemPushConfigured=Boolean(cloud&&/^[A-Za-z0-9_-]{87}$/.test(publicKey));
@@ -15,6 +15,16 @@ async function getPushWorker(){
  const registration=await navigator.serviceWorker.getRegistration();
  if(!registration?.active)throw Error('Обнови KeepyAI и снова открой его с экрана «Домой».');
  return registration;
+}
+const contextCache=(scope:string)=>'keepyai-notification-context:'+scope;
+export async function writePushContext(value:PushContext){
+ const registration=await getPushWorker();
+ const cache=await caches.open(contextCache(registration.scope));
+ await cache.put(new URL('.keepyai-notifications',registration.scope),new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}}));
+}
+export async function clearPushContext(){
+ const registration=await navigator.serviceWorker.getRegistration().catch(()=>undefined);
+ if(registration)await caches.delete(contextCache(registration.scope));
 }
 function decodeKey(input:string):ArrayBuffer{
  const normal=input.replace(/-/g,'+').replace(/_/g,'/');
@@ -54,6 +64,8 @@ export async function subscribePush(scope:string){
  return sub.endpoint;
 }
 export async function removePush(scope:string,endpoint:string){
+ // Drop lock-screen details immediately, even while the server is unreachable.
+ await clearPushContext().catch(()=>{});
  // Clear scheduled work on the server first; don't promise logout privacy before it does.
  await callPush({action:'unsubscribe',endpoint});
  const registration=await navigator.serviceWorker.getRegistration().catch(()=>undefined);

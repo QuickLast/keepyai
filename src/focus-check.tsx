@@ -1,12 +1,7 @@
 import type {ReactNode} from 'react';
 import './focus-check.css';
 
-type Replies = {
-  onYes: () => void;
-  onAddFive: () => void;
-};
-
-type FocusCheckProps = Replies & {
+type FocusCheckProps = {
   visible: boolean;
   remainingMs: number;
   character: 'sun' | 'owl' | 'pug';
@@ -21,16 +16,8 @@ export function FocusCheck({visible,remainingMs,character,face}:FocusCheckProps)
     <div className="keepy-focus-check" data-character={character}>
       <div className="keepy-focus-check-face" aria-hidden="true">{face}</div>
       <p className="keepy-focus-check-bubble" role="status">
-        Осталось 5 минут.<br/>Успеваешь?
+        {remainingMs<=30_000?'До 30 секунд.':remainingMs<=60_000?'До минуты.':remainingMs<=120_000?'До 2 минут.':'До 5 минут.'}<br/>Успеваешь?
       </p>
     </div>
   </>;
-}
-
-/** Mount below the orbit, not on top of the timer or the navigation. */
-export function FocusCheckActions({onYes,onAddFive}:Replies) {
-  return <div className="keepy-focus-check-actions" role="group" aria-label="Ответить Кипи">
-    <button type="button" className="btn white" onClick={onYes}>Успеваю</button>
-    <button type="button" className="btn soft" onClick={onAddFive}>Ещё 5 мин</button>
-  </div>;
 }

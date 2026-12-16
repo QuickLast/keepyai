@@ -61,9 +61,17 @@ with sync_playwright() as pw:
  expect(roles('button','Отправить тестовый пуш')).to_be_visible()
  settle(lambda:any(x['action']=='sync' and x['reminders'] for x in calls))
  assert 'Private task title' not in json.dumps(calls,ensure_ascii=False)
+ names=roles('switch','Показывать название задачи в пуше')
+ expect(names).not_to_be_checked()
+ names.click()
+ expect(names).to_be_checked()
+ p.wait_for_function("""async()=>{const reg=await navigator.serviceWorker.getRegistration();
+   const entry=await caches.match(new URL('.keepyai-notifications',reg.scope),{cacheName:'keepyai-notification-context:'+reg.scope});
+   const context=await entry?.json();return Object.values(context?.items??{}).some(item=>item.name==='Private task title')}""")
+ assert 'Private task title' not in json.dumps(calls,ensure_ascii=False)
  roles('button','Отправить тестовый пуш').click()
  expect(p.get_by_text('Тестовый пуш отправлен.',exact=False)).to_be_visible()
- roles('button','Назад').click();roles('button','Назад').click();p.get_by_role('button',name='Тихие часы').click();roles('switch','Напоминать о задачах').click()
+ roles('button','Назад').click();p.get_by_role('button',name='Тихие часы').click();roles('switch','Напоминать о задачах').click()
  settle(lambda:any(x['action']=='sync' and not x['reminders'] for x in calls))
  roles('button','Экран блокировки').click();roles('button','Выключить на этом устройстве').click()
  expect(roles('button','Включить системные уведомления')).to_be_visible()

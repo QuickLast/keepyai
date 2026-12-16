@@ -1,4 +1,5 @@
-import React,{useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useState} from 'react';
+import {useSwipeBack} from './swipe-back';
 import {createClient,type Session} from '@supabase/supabase-js';
 const url=String(import.meta.env.VITE_SUPABASE_URL??'').trim();
 const publishable=String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY??'').trim();
@@ -18,6 +19,12 @@ export function AuthGate({render,mascot}:{render:(session:Session|null,signOut?:
   });
   return ()=>subscription.unsubscribe();
  },[]);
+ const back=useCallback(()=>{
+   setPassword('');setError('');
+   if(register)setRegister(false);
+   else if(publicDemo){setShowLogin(false);setEmail('')}
+ },[register]);
+ useSwipeBack(!!cloud&&!session&&!loading&&!busy&&showLogin&&(publicDemo||register),back,register?'register':'login');
  if(!configured)return render(null);
  if(!cloud&&publicDemo)return render(null);
  if(!cloud)return <main className="app"><h1>KeepyAI</h1><p role="alert">Настройки входа заполнены не полностью. Проверь адрес Supabase и publishable key.</p></main>;

@@ -46,7 +46,7 @@ with sync_playwright() as pw:
  expect(p.get_by_text('Успеваешь?',exact=False)).to_be_visible()
  before=p.locator('.timer').inner_text()
  p.screenshot(path=str(out/'06-inline-check.png'),animations='disabled')
- button(p,'Ещё 5 мин').click()
+ button(p,'+5 мин').click()
  expect(button(p,'Успеваю')).to_have_count(0)
  after=p.locator('.timer').inner_text()
  minute=lambda s: int(s.split(':')[0])

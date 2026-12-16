@@ -1,5 +1,5 @@
 /* Soft iOS-style fields; the border consistently belongs to the field or its group. */
-:root{--keepy-field:#F3F2EF;--keepy-input-stroke:#DEDCD7;--keepy-focus-line:#E57516;--keepy-focus-halo:#FF780029;--keepy-caret:#C24F00}
+:root{--keepy-field:#F3F2EF;--keepy-input-stroke:#DEDCD7;--keepy-focus-line:var(--orange,#ff7800);--keepy-focus-halo:#FF780029;--keepy-caret:var(--orange,#ff7800)}
 :where(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden]){
  font-size:max(16px,1em);caret-color:var(--keepy-caret);
 }

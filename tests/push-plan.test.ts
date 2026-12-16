@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {blank,newTask,day,clock} from '../src/model.ts';
-import {scheduledPushes,taskStartMarker} from '../src/push-plan.ts';
+import {planSystemPushes,scheduledPushes,taskStartMarker} from '../src/push-plan.ts';
 
 const now=+new Date(2026,11,16,14,0);
 const at=now+60_000*30;
@@ -40,4 +40,16 @@ test('only the nearest twenty notices are queued',()=>{
  const items=scheduledPushes({...plan,tasks},now);
  assert.equal(items.length,20);
  assert.equal(items.at(-1)?.at,new Date(at+19*60000).toISOString());
+});
+test('persona goes in body, task title stays on this device and is opt-in',()=>{
+ const custom={...plan,character:'pug' as const,tasks:[{...task,lead:5}]};
+ const sample=planSystemPushes(custom,now,true);
+ const row=sample.reminders[0];
+ assert.match(row.body,/^Мопс: /);
+ assert.ok(!JSON.stringify(sample.reminders).includes(task.title));
+ assert.deepEqual(sample.context.items[row.id],{due:at,kind:'ahead',name:task.title});
+ assert.equal(planSystemPushes(custom,now).context.items[row.id].name,undefined);
+ const hidden=planSystemPushes({...custom,privacy:true},now,true);
+ assert.doesNotMatch(JSON.stringify(hidden),/Мопс|Private task title/);
+ assert.equal(hidden.context.hidden,true);
 });
