@@ -1,0 +1,3 @@
+.today-mascot{display:block;flex:none;width:108px;height:108px;object-fit:contain;pointer-events:none}
+.today-mascot--large{width:152px;height:152px}
+@media(max-width:350px){.today-mascot:not(.today-mascot--large){width:96px;height:96px}}

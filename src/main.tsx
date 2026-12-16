@@ -17,6 +17,7 @@ import './input-polish.css';
 import './mascot-motion.css';
 import './welcome.css';
 import './personal-ui.css';
+import {TodayMascot} from './today-mascot';
 import {AppIconSettings,appIcon,readAppIcon,type AppIconChoice} from './app-icon';
 import {firstReminderTask,firstReminderTime,welcomeSample} from './welcome';
 import {AccountDetails,profileName} from './account';
@@ -70,7 +71,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  const [doneTitle,setDoneTitle]=useState(''),[now,setNow]=useState(Date.now),[notice,setNotice]=useState<Notice|null>(null),[preview,setPreview]=useState(''),[message,setMessage]=useState(''),[storageError,setStorageError]=useState(false);
  useEffect(()=>{if(message!=='Задача создана.')return;const t=window.setTimeout(()=>setMessage(''),2600);return()=>window.clearTimeout(t)},[message]);
  const [iconChoice,setIconChoice]=useState(()=>readAppIcon(scope));
- const currentIcon=appIcon(iconChoice,s.character,now);
+ const currentIcon=appIcon(iconChoice,s.character);
  const chooseIcon=(value:AppIconChoice)=>{setIconChoice(value);try{localStorage.setItem(scope+':app-icon',value)}catch{setStorageError(true)}};
  useEffect(()=>{
    const link=document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -291,13 +292,13 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  </form>
  <div className="bottom"><button className="btn primary" type="submit" form="first-reminder">Поставить напоминание</button><Btn variant="tertiary" onClick={()=>doneWelcome()}>Пропустить</Btn></div></>}
  {(screen==='today'||screen==='tasks')&&<>
- <div className="dayhead"><div><p>{showDate}</p><h1>{screen==='today'?dayTitle:tabs[screen]}</h1></div><div className="dayhead-extra">{screen==='today'&&<button className="dayhead-badge" aria-label="Иконка KipiAI" onClick={()=>setScreen('appIcon')}><img src={currentIcon.image} alt="" width={46} height={46}/></button>}{scheduled.length>0&&progress(scheduled.length,completed)}</div></div>
+ <div className="dayhead"><div><p>{showDate}</p><h1>{screen==='today'?dayTitle:tabs[screen]}</h1></div><div className="dayhead-extra">{scheduled.length>0&&progress(scheduled.length,completed)}</div></div>
  {screen==='today'?<>
  {scheduled.length===0?<div className="empty-today">
- <div className="empty-today-hero"><Mascot size={152} character={s.character}/><div><h2>С чего начнём?</h2><p>Добавь одно дело. Я напомню, когда пора будет начать.</p></div></div>
+ <div className="empty-today-hero"><TodayMascot large character={s.character} now={now}/><div><h2>С чего начнём?</h2><p>Добавь одно дело. Я напомню, когда пора будет начать.</p></div></div>
  {anyDated&&planTitle}
  <div className="bottom"><Btn onClick={()=>edit()}>Добавить задачу</Btn></div></div>:<>
- {lead?<section className="lead" style={taskAccent(lead.color) as React.CSSProperties}><div className="lead-text"><p><i/> {lead.time?'Начало в '+lead.time:'В плане'} · {minutesText(lead.minutes)}</p><h2><span className="lead-task-glyph"><TaskGlyph name={lead.icon??inferTaskIcon(lead.title)} size={18}/></span>{lead.title}</h2><p>{lead.steps.find(x=>!x.done)?.label||'Начни с первого небольшого шага.'}</p></div><Mascot character={s.character}/></section>:<section className="empty hero"><div><h2>{scheduleDay===todays?'На сегодня всё':'Всё выполнено'}</h2><p>Все задачи на этот день выполнены.</p></div><Mascot character={s.character} mood="happy"/></section>}
+ {lead?<section className="lead" style={taskAccent(lead.color) as React.CSSProperties}><div className="lead-text"><p><i/> {lead.time?'Начало в '+lead.time:'В плане'} · {minutesText(lead.minutes)}</p><h2><span className="lead-task-glyph"><TaskGlyph name={lead.icon??inferTaskIcon(lead.title)} size={18}/></span>{lead.title}</h2><p>{lead.steps.find(x=>!x.done)?.label||'Начни с первого небольшого шага.'}</p></div><TodayMascot character={s.character} now={now}/></section>:<section className="empty hero"><div><h2>{scheduleDay===todays?'На сегодня всё':'Всё выполнено'}</h2><p>Все задачи на этот день выполнены.</p></div><TodayMascot character={s.character} now={now}/></section>}
  <Btn onClick={()=>lead?start(lead):edit()}>{lead?(s.focus?.id===lead.id?'Открыть фокус':'Начать'):'Добавить задачу'}</Btn>
   {canSeeMorning&&scheduleDay===todays&&<button className="btn section-action morning-action" onClick={()=>setScreen('morning')}>Утренний план ›</button>}
  {planTitle}
@@ -323,7 +324,7 @@ function App({scope=key,email,registrationName,signOut,openLogin}:{scope?:string
  {openLogin&&<Btn onClick={openLogin}>Войти в аккаунт</Btn>}
  {signOut&&<Btn variant="tertiary" disabled={leaving||pushBusy} onClick={async()=>{setLeaving(true);try{if(pushEndpoint){await serialized(async()=>{await removePush(scope,pushEndpoint);lastSync.current='';systemScheduled.current.clear()});setPushEndpoint(null)}await signOut()}catch{setMessage('Не получилось выйти или отключить пуши на этом устройстве. Проверь интернет и попробуй снова.')}finally{setLeaving(false)}}}>Выйти из аккаунта</Btn>}
  </>}
- {screen==='appIcon'&&<><Header title={tab==='today'?'Сегодня':'Профиль'} back={()=>go(tab)}/><AppIconSettings choice={iconChoice} character={s.character} now={now} choose={chooseIcon}/></>}
+ {screen==='appIcon'&&<><Header title={tab==='today'?'Сегодня':'Профиль'} back={()=>go(tab)}/><AppIconSettings choice={iconChoice} character={s.character} choose={chooseIcon}/></>}
  {screen==='characters'&&<><Header title="Профиль" back={()=>go('profile')}/><h1 className="smaller">Образы и голоса</h1><div className="character-showcase card" data-character={s.character}><Mascot size={108} character={s.character} tone={s.tone}/><h2>{characterNames[s.character]}</h2><small>{characterStyles[s.character]}</small></div><div className="characters">
  {(Object.keys(characterNames) as Character[]).map(c=><button className={'card character-card '+(s.character===c?'chosen':'')} key={c} aria-pressed={s.character===c} onClick={()=>{save({character:c});setPreview(gallery(c))}}><span className={'portrait '+c}><Mascot size={74} character={c} mood="icon"/></span><span><b>{characterNames[c]}</b><small>{characterStyles[c]}</small></span>{s.character===c?<Icon name="check"/>:<Icon name="next"/>}</button>)}
  </div><div className="card sample" aria-live="polite"><b>{characterNames[s.character]} · пример</b><p>{preview||'Выбери персонажа, чтобы прочитать его подсказку.'}</p></div><div className="bottom"><Btn onClick={()=>go('profile')}>Готово</Btn></div></>}
