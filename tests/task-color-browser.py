@@ -26,7 +26,7 @@ with sync_playwright() as pw:
   button(p,'Отмена').click()
   assert '#7847BA' in (p.locator('.te').get_attribute('style') or '')
   button(p,'Цвет задачи').click();p.get_by_label('HEX',exact=True).fill('#FFFFFE');button(p,'Всё равно использовать').click()
-  button(p,'Дальше').click();button(p,'Дальше').click();button(p,'Сохранить').click()
+  button(p,'Дальше').click();button(p,'Сохранить').click()
   expect(row.locator('.task-node')).to_have_css('background-color','rgb(255, 255, 254)')
   add();p.locator('.te-recent-row').first.click()
   expect(p.locator('.te-summary .task-glyph')).to_have_css('color','rgb(255, 255, 254)')
