@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-9e6155c125bf2300';
+const VERSION='keepi-shell-c31ea0f2bd92f93a';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -21,7 +21,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
       if(u.href.startsWith(scope)) cssAssets.push(u.href);
     }
   }));
-  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,...approvedIcons,'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
+  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,...approvedIcons,"assets/pro-ugolyok-4ea5cb540c101ef2.svg","assets/pro-kremen-eca5427dbdd6d30d.svg","assets/pro-shoroh-32834d7238cbe80c.svg","assets/pro-tochka-020ba89f648d543e.svg",'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -104,7 +104,7 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       const ahead=item.kind==='ahead'&&minutes>0;
       const custom=item.kind==='custom';
       const overdue=item.kind==='overdue';
-      title=returning?'Ты просил напомнить через 15 минут':ahead?'Задача через '+n+' '+units:custom?'Напоминание о задаче':overdue?'Задача просрочена':'Пора начать задачу';
+      title=returning?'Отложенное напоминание':ahead?'Задача через '+n+' '+units:custom?'Напоминание о задаче':overdue?'Вернуться к задаче?':'Пора начать задачу';
       const name=typeof item.name==='string'?item.name.trim():'';
       if(name){
         const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':custom?'Напоминание о задаче':overdue?'Просрочена задача':'Твоя задача';
@@ -115,7 +115,7 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
     }
   }catch{ /* Always show a user-visible push, even if local storage was cleared. */ }
   // Never show names, notes or summaries from the weekly report on the lock screen.
-  if(week)body='Открой Keepy, чтобы посмотреть итоги.';
+  if(week)body='Открой итоги недели, чтобы посмотреть свои отметки.';
   await self.registration.showNotification(title,{body,tag:id?'keepyai:'+id:undefined,icon:'./icon-192.png',...(route?{data:{keepyRoute:route}}:{})});
 })()));
 self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
