@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-405be5ecc7c0bbf0';
+const VERSION='keepi-shell-b5cd2c33cd2e37ab';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -67,10 +67,11 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       const units=n%100>=11&&n%100<=14?'минут':n%10===1?'минуту':n%10>=2&&n%10<=4?'минуты':'минут';
       const returning=item.kind==='snoozed';
       const ahead=item.kind==='ahead'&&minutes>0;
-      title=returning?'Ты просил напомнить через 15 минут':ahead?'Задача через '+n+' '+units:'Пора начать задачу';
+      const custom=item.kind==='custom';
+      title=returning?'Ты просил напомнить через 15 минут':ahead?'Задача через '+n+' '+units:custom?'Напоминание о задаче':'Пора начать задачу';
       const name=typeof item.name==='string'?item.name.trim():'';
       if(name){
-        const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':'Твоя задача';
+        const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':custom?'Напоминание о задаче':'Твоя задача';
         const quotedName=name.replace(/«/g,'„').replace(/»/g,'“');
         const full=opening+' «'+quotedName+'». '+line;
         body=line&&withinPushBudget(full)?full:fitTaskName(name);
