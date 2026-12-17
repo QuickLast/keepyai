@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-410b8f34e6aecee7';
+const VERSION='keepi-shell-7c8b274bcd20329e';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -45,6 +45,36 @@ const PUSH_BODY_LIMIT=110;
 const PUSH_PRIVATE_BODY='Открой Keepy, чтобы посмотреть задачу.';
 const withinPushBudget=text=>Array.from(text).length<=PUSH_BODY_LIMIT;
 const fitTaskName=name=>withinPushBudget(name)?name:Array.from(name).slice(0,PUSH_BODY_LIMIT-1).join('')+'…';
+// Notification targets are data, never URLs supplied by a payload.
+const notificationRouteMessage='keepy-notification-route';
+const validReviewDate=date=>{
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  const stamp=Date.parse(date+'T00:00:00Z');
+  return Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===date;
+};
+const keepyRoute=value=>{
+  if(value?.kind==='week'){
+    if(value.date===undefined)return {kind:'week'};
+    return validReviewDate(value.date)?{kind:'week',date:value.date}:undefined;
+  }
+  if(value?.kind!=='task'||typeof value.taskId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9:_-]{0,639}$/.test(value.taskId))return undefined;
+  if(value.owner===undefined)return {kind:'task',taskId:value.taskId};
+  if(typeof value.owner!=='string'||!/^keepi-ai\.v1:user:[A-Za-z0-9_-]{1,100}$/.test(value.owner))return undefined;
+  return {kind:'task',taskId:value.taskId,owner:value.owner};
+};
+const weekPushDate=id=>{
+  const date=/^week-(\d{4}-\d{2}-\d{2})$/.exec(id??'')?.[1];
+  return validReviewDate(date)?date:undefined;
+};
+const coldNotificationUrl=(scope,route)=>{
+  if(!route)return scope;
+  const url=new URL(scope);
+  const fields=new URLSearchParams({'keepy-notification':route.kind});
+  if(route.kind==='task'){fields.set('id',route.taskId);if(route.owner)fields.set('owner',route.owner)}
+  else if(route.date)fields.set('date',route.date);
+  url.hash=fields.toString();
+  return url.href;
+};
 // iOS requires a visible notification for an incoming Web Push message.
 self.addEventListener('push',event=>event.waitUntil((async()=>{
   let payload={};
@@ -53,12 +83,17 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
   const line=typeof payload?.body==='string'?payload.body.trim().replace(/^(?:Солнце|Сова|Мопс):\s*/u,'').replace(/\b(?:KeepyAI|KipiAI)\b/g,'Keepy').trim():'';
   let body=line&&withinPushBudget(line)?line:PUSH_PRIVATE_BODY;
   const id=typeof payload?.id==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(payload.id)?payload.id:undefined;
-  let title='Keepy';
+  const week=weekPushDate(id);
+  let title=week?'Итоги недели':'Keepy';
+  let route=week?{kind:'week',date:week}:undefined;
   try{
     const scope=self.registration.scope;
     const data=await (await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();
-    const item=id&&data?.items?.[id];
-    if(data?.hidden===true){
+    const item=id&&data?.items&&Object.hasOwn(data.items,id)?data.items[id]:undefined;
+    if(!week&&item)route=keepyRoute({kind:'task',taskId:item.taskId,owner:data.owner});
+    if(week){
+      if(data?.hidden===true)title='Keepy';
+    }else if(data?.hidden===true){
       body=PUSH_PRIVATE_BODY;
       if(id)title='Напоминание о задаче';
     }else if(item&&Number.isFinite(item.due)){
@@ -68,23 +103,37 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       const returning=item.kind==='snoozed';
       const ahead=item.kind==='ahead'&&minutes>0;
       const custom=item.kind==='custom';
-      title=returning?'Ты просил напомнить через 15 минут':ahead?'Задача через '+n+' '+units:custom?'Напоминание о задаче':'Пора начать задачу';
+      const overdue=item.kind==='overdue';
+      title=returning?'Ты просил напомнить через 15 минут':ahead?'Задача через '+n+' '+units:custom?'Напоминание о задаче':overdue?'Задача просрочена':'Пора начать задачу';
       const name=typeof item.name==='string'?item.name.trim():'';
       if(name){
-        const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':custom?'Напоминание о задаче':'Твоя задача';
+        const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':custom?'Напоминание о задаче':overdue?'Просрочена задача':'Твоя задача';
         const quotedName=name.replace(/«/g,'„').replace(/»/g,'“');
         const full=opening+' «'+quotedName+'». '+line;
         body=line&&withinPushBudget(full)?full:fitTaskName(name);
       }
     }
   }catch{ /* Always show a user-visible push, even if local storage was cleared. */ }
-  await self.registration.showNotification(title,{body,tag:id?'keepyai:'+id:undefined,icon:'./icon-192.png'});
+  // Never show names, notes or summaries from the weekly report on the lock screen.
+  if(week)body='Открой Keepy, чтобы посмотреть итоги.';
+  await self.registration.showNotification(title,{body,tag:id?'keepyai:'+id:undefined,icon:'./icon-192.png',...(route?{data:{keepyRoute:route}}:{})});
 })()));
 self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
   event.notification.close();
   const scope=self.registration.scope;
+  const route=keepyRoute(event.notification.data?.keepyRoute);
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  const app=windows.find(client=>client.url.startsWith(scope));
-  if(app){await app.focus();return}
-  await self.clients.openWindow(scope);
+  const eligible=windows.filter(client=>{
+    const url=new URL(client.url),base=new URL(scope);
+    return url.origin===base.origin&&(url.pathname===base.pathname||url.pathname===base.pathname+'index.html');
+  });
+  const app=eligible.find(client=>client.focused)||eligible.find(client=>client.visibilityState==='visible')||eligible[0];
+  if(app){
+    try{
+      const focused=await app.focus();
+      if(route)(focused??app).postMessage({type:notificationRouteMessage,route});
+      return;
+    }catch{ /* If the app closed during focus, open the same-origin cold path. */ }
+  }
+  await self.clients.openWindow(coldNotificationUrl(scope,route));
 })()));
