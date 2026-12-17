@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-b5cd2c33cd2e37ab';
+const VERSION='keepi-shell-281e7e9cbecdbed0';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -42,7 +42,7 @@ self.addEventListener('fetch',event=>{
 
 // A compact body budget. iOS may still show fewer characters depending on display settings.
 const PUSH_BODY_LIMIT=110;
-const PUSH_PRIVATE_BODY='Открой KipiAI, чтобы посмотреть задачу.';
+const PUSH_PRIVATE_BODY='Открой Keepy, чтобы посмотреть задачу.';
 const withinPushBudget=text=>Array.from(text).length<=PUSH_BODY_LIMIT;
 const fitTaskName=name=>withinPushBudget(name)?name:Array.from(name).slice(0,PUSH_BODY_LIMIT-1).join('')+'…';
 // iOS requires a visible notification for an incoming Web Push message.
@@ -50,10 +50,10 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
   let payload={};
   try{payload=event.data?.json()??{}}catch{}
   // Older queued notifications can still contain the display name prefix.
-  const line=typeof payload?.body==='string'?payload.body.trim().replace(/^(?:Солнце|Сова|Мопс):\s*/u,'').replace(/\bKeepyAI\b/g,'KipiAI').trim():'';
+  const line=typeof payload?.body==='string'?payload.body.trim().replace(/^(?:Солнце|Сова|Мопс):\s*/u,'').replace(/\b(?:KeepyAI|KipiAI)\b/g,'Keepy').trim():'';
   let body=line&&withinPushBudget(line)?line:PUSH_PRIVATE_BODY;
   const id=typeof payload?.id==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(payload.id)?payload.id:undefined;
-  let title='KipiAI';
+  let title='Keepy';
   try{
     const scope=self.registration.scope;
     const data=await (await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();
