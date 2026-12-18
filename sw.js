@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-27ec15f18f2dc89d';
+const VERSION='keepi-shell-22b4c2ed76f19943';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -87,11 +87,14 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
   const campaignId=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
   if(payload?.kind==='keepy_verify_staging_v1'){
     if(typeof payload.id!=='string'||!campaignId.test(payload.id)||typeof payload.challenge!=='string'||!(/^[a-f0-9]{64}$/).test(payload.challenge))return;
-    const scope=self.registration.scope, cc=await caches.open('keepy-verify-staging:'+scope);
-    const prior=await cc.keys();
-    for(const request of prior.slice(0,Math.max(0,prior.length-4)))await cc.delete(request);
-    await cc.put(new URL('.keepy-staging-challenge/'+payload.id,scope),Response.json({challenge:payload.challenge,time:Date.now()}));
-    await self.registration.showNotification('Keepy',{body:'Подтверди это устройство в настройках Keepy.',tag:'keepy-device-check',icon:'./icon-192.png'});
+    const code=typeof payload.pairingCode==='string'&&/^[0-9]{8}$/.test(payload.pairingCode)?payload.pairingCode:null;
+    try{
+      const scope=self.registration.scope,cc=await caches.open('keepy-verify-staging:'+scope),prior=await cc.keys();
+      for(const request of prior.slice(0,Math.max(0,prior.length-4)))await cc.delete(request);
+      await cc.put(new URL('.keepy-staging-challenge/'+payload.id,scope),Response.json({challenge:payload.challenge,time:Date.now()}));
+    }catch(error){if(!code)throw error}
+    const body=code?'Код проверки Keepy: '+code+'. Введи его только в Keepy. Никому не сообщай код.':'Подтверди это устройство в настройках Keepy.';
+    await self.registration.showNotification('Keepy',{body,tag:'keepy-device-check',icon:'./icon-192.png'});
     return;
   }
   if(payload?.kind==='keepy_campaign_v1'){
@@ -203,3 +206,5 @@ self.addEventListener('message',e=>{
   }catch{p.postMessage({id:v.id})}
  })());
 });
+
+self.addEventListener('message',e=>{if(e.data?.type==='keepy-pilot-code-capability'&&e.ports[0])e.ports[0].postMessage('keepy-campaign-pilot-code-v1')});
