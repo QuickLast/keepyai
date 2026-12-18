@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-a652b55107c3bf7f';
+const VERSION='keepi-shell-3fc3ce1256e28a2e';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -85,6 +85,21 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
   try{payload=event.data?.json()??{}}catch{}
   // Dedicated campaign and verification paths; never derive a URL from a campaign payload.
   const campaignId=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+  if(payload?.kind==='keepy_admin_self_test_v1'){
+    if(typeof payload.id!=='string'||!campaignId.test(payload.id)
+       ||typeof payload.title!=='string'||!payload.title.trim()||[...payload.title].length>60
+       ||typeof payload.body!=='string'||!payload.body.trim()||[...payload.body].length>110
+       ||/[\u0000-\u001f\u007f]/.test(payload.title+payload.body))return;
+    const scope=self.registration.scope,cache=await caches.open('keepy-own-push:'+scope),url=new URL('.keepy-own-push/'+payload.id,scope);
+    const grant=await (await cache.match(url))?.json().catch(()=>null);
+    if(!grant||grant.expiresAt<Date.now()||grant.title!==payload.title||grant.body!==payload.body)return;
+    const sub=await self.registration.pushManager.getSubscription(),keys=sub?.toJSON?.()?.keys;
+    if(!sub||sub.endpoint!==grant.endpoint||!keys?.p256dh||!keys?.auth)return;
+    const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([keys.p256dh,keys.auth])));
+    if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("")!==grant.fingerprint||!await cache.delete(url))return;
+    await self.registration.showNotification(payload.title,{body:payload.body,tag:'keepy-own-push:'+payload.id,icon:'./icon-192.png'});
+    return;
+  }
   if(payload?.kind==='keepy_verify_staging_v1'){
     if(typeof payload.id!=='string'||!campaignId.test(payload.id)||typeof payload.challenge!=='string'||!(/^[a-f0-9]{64}$/).test(payload.challenge))return;
     const code=typeof payload.pairingCode==='string'&&/^[0-9]{8}$/.test(payload.pairingCode)?payload.pairingCode:null;
@@ -224,3 +239,5 @@ self.addEventListener('message',e=>{
 self.addEventListener('message',e=>{if(e.data?.type==='keepy-pilot-code-capability'&&e.ports[0])e.ports[0].postMessage('keepy-campaign-pilot-code-v1')});
 
 self.addEventListener('message',e=>{if(e.data?.type==='keepy-general-capability'&&e.ports[0])e.ports[0].postMessage('keepy-general-v1')});
+
+self.addEventListener('message',e=>{if(e.data?.type==='keepy-own-push-capability'&&e.ports[0])e.ports[0].postMessage('keepy-own-push-v1')});
