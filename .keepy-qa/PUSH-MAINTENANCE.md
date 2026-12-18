@@ -1,0 +1,12 @@
+# Keepy PWA push release contract
+
+Immutable base for 0.2.20: published GitHub Pages 0.2.19, `bca8fc433fee71a3aa540028626855e6d3aefc3e`.
+
+- Keep the established origin, manifest ID (`./`), manifest scope/start URL (`./`), service worker script URL and registration scope, and the same VAPID public key across ordinary releases. Treat a change in any identity input as a deliberate migration, not a visual/deployment edit.
+- Version the app shell assets only. Activation may prune that registration's old shell-prefix caches, never the independent notification-policy, local opt-out, current device or app state stores. Do not unregister workers or call `PushSubscription.unsubscribe()` as part of release/startup.
+- A session refresh error, temporary null session or PushManager error must not disable delivery for a previously confirmed, same-owner pair. Real account switch, explicit logout/opt-out, permission denial, different endpoint or different keys must never inherit a positive policy. The worker rechecks exact endpoint/fingerprint before displaying a general campaign.
+- A fresh runtime checks normal lifecycle events and responds to a scope-only SW subscription-change signal. That signal never contains credentials or keys. Browsers can drop subscriptions, not expose the signal, or require renewed user permission/device registration. There is no promise of automatic consent transfer when a transport is stale or no authenticated page can act.
+- A confirmed expired/rejected address is a single-device reconnect problem, not an update instruction. Do not restore an expired pair from the database, or transfer News/Offers to a fresh push identity without its own valid consent.
+- Keep service templates, volunteered News/Offers, pilot markers, and personal rehearsals separate. Do not interpret text as a pilot marker.
+
+Release regressions: run `node .keepy-qa/verify-worker.cjs ./sw.js` for scoped cache activation, closed-app synthetic receipts, consent/pilot and key changes; run `python .keepy-qa/verify-local.py` for local Chromium integration: app lifecycle signals, auth hydration/network failures, reconnection and account switch. `KEEPY_CANDIDATE_DIR` can point at an alternate fixture tree; `KEEPY_CHROMIUM_PATH` is optional if standard Playwright Chromium is installed. Pair these with the independent real old-to-new controller takeover test before future releases. Any supplementary independent QA results distinguish local mocks from physical iPhone delivery. These harnesses do not access a production account or send a real notification.
