@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-22b4c2ed76f19943';
+const VERSION='keepi-shell-3232aa3e04372f00';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -116,8 +116,10 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       await self.registration.showNotification(payload.title,{body:payload.body,tag:'keepy-service:'+payload.id,icon:'./icon-192.png'});
       return;
     }
-    const policy=await (await caches.match(new URL('.keepy-campaign-policy',scope),{cacheName:'keepy-campaign-policy:'+scope}))?.json().catch(()=>null);
+    const policyName=payload.general===true?'keepy-general-policy':'keepy-campaign-policy';
+    const policy=await (await caches.match(new URL('.'+policyName,scope),{cacheName:policyName+':'+scope}))?.json().catch(()=>null);
     if(policy?.[payload.campaignKind]!==true||policy?.blocked?.[payload.campaignKind]===true)return;
+    if(payload.general===true){const sub=await self.registration.pushManager.getSubscription();if(!sub||policy.endpoint!==sub.endpoint)return;}
     const fixedPilot=payload.campaignKind==='news'&&payload.title==='Проверка рассылки Keepy'&&payload.body==='Это контрольное уведомление для проверки доставки.';
     if(payload.pilot===true||fixedPilot){
       if(payload.pilot!==true||!fixedPilot)return;
@@ -208,3 +210,5 @@ self.addEventListener('message',e=>{
 });
 
 self.addEventListener('message',e=>{if(e.data?.type==='keepy-pilot-code-capability'&&e.ports[0])e.ports[0].postMessage('keepy-campaign-pilot-code-v1')});
+
+self.addEventListener('message',e=>{if(e.data?.type==='keepy-general-capability'&&e.ports[0])e.ports[0].postMessage('keepy-general-v1')});
