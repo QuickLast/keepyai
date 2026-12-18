@@ -1,0 +1,33 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><title>Фото приёма пищи · ручное демо</title><style>
+:root{color:#211d19;background:#f4efe9;font:16px/1.5 system-ui,-apple-system,sans-serif;--muted:#61574e;--line:#e4d9cc}*{box-sizing:border-box}body{margin:0}main{max-width:680px;margin:auto;padding:26px 15px}.tag{display:inline-block;background:#ffe5cb;padding:4px 9px;border-radius:20px;font-size:.81rem;font-weight:730;color:#783909}h1{font-size:clamp(1.7rem,5vw,2.7rem);line-height:1.04;letter-spacing:-.043em;margin:8px 0}h2{font-size:1.24rem;margin:0 0 7px;line-height:1.15}p{margin:7px 0;color:var(--muted)}nav{margin-bottom:13px}.box{background:#fffdfa;border:1px solid var(--line);border-radius:23px;padding:16px;margin:12px 0}label{display:block;font-weight:680;margin:10px 0 3px}input,select,button{display:block;width:100%;border:1px solid #c6b7a9;border-radius:12px;padding:9px;font:inherit;color:inherit;background:#fff;min-height:44px}input[type=file]{font-size:.89rem;max-width:100%}input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #875000;outline-offset:3px}button{cursor:pointer;font-weight:700}button[hidden],[hidden]{display:none!important}.primary{background:#ff7800;border-color:transparent;color:#28170a}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1 1 124px}.cardlink{display:inline-block;min-height:44px;padding:9px 0}a{color:#783909;text-underline-offset:3px}.warn{color:#5d290a}.note{font-size:.88rem}img{display:block;width:auto;max-width:100%;max-height:240px;border-radius:12px;margin:10px auto 0}#result{overflow-wrap:anywhere}#notice{min-height:1.5em}
+</style></head><body><main><nav><a href="../">‹ Лаборатория Keepy</a></nav><header><span class="tag">KEEPY · РУЧНОЕ ДЕМО</span><h1>Фото приёма пищи</h1><p class="warn"><strong>Распознавание еды не подключено.</strong> Снимок нужен только для сверки. Он не отправляется и не сохраняется.</p></header>
+<section class="box"><h2>1. Фото для сверки</h2><p id="filehint" class="note">Необязательно. JPEG, PNG или WebP до 10 МБ.</p><label for="file">Выбрать фото</label><input id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="filehint"><div id="notice" role="status"></div><img id="photo" alt="Выбранное фото приёма пищи" hidden><div class="actions"><button type="button" id="remove" hidden>Убрать фото</button></div></section>
+<section class="box"><h2>2. Ввести данные вручную</h2><form>
+<label for="sample">Учебные примеры</label><select id="sample"><option value="">Не подставлять</option><option value="130">Условный пример: рис · 130 ккал / 100 г</option><option value="85">Условный пример: йогурт · 85 ккал / 100 г</option></select>
+<p class="note">Это числа для демонстрации, не определение блюда по фото. Для своего блюда бери данные с упаковки.</p>
+<label for="grams">Вес порции, г</label><input type="number" id="grams" min="1" max="10000" step="any" inputmode="decimal" required>
+<label for="density">Калории на 100 г</label><input type="number" id="density" min="0" max="900" step="any" inputmode="decimal" required>
+<div class="actions"><button type="submit" class="primary">Посчитать вручную</button><button type="reset">Очистить расчёт</button></div></form><p id="result" role="status" hidden></p><p class="note">Результат не записывается в дневник Keepy.</p></section></main><script>
+const $=q=>document.querySelector(q),f=$('#file'),picture=$('#photo'),remove=$('#remove'),notice=$('#notice'),g=$('#grams'),d=$('#density'),demo=$('#sample'),result=$('#result');
+let url=null;
+function dispose(){picture.hidden=true;remove.hidden=true;picture.removeAttribute('src');if(url){URL.revokeObjectURL(url);url=null}}
+function clean(message=''){dispose();f.value='';notice.textContent=message}
+f.onchange=()=>{
+ const x=f.files?.[0];dispose();notice.textContent='';
+ if(!x)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(x.type)){clean('Выбери JPEG, PNG или WebP.');return}
+ if(x.size>10485760){clean('Размер фото больше 10 МБ.');return}
+ const current=URL.createObjectURL(x);url=current;
+ picture.onload=()=>{if(url!==current)return;picture.hidden=false;remove.hidden=false;notice.textContent='Фото открыто только на этом устройстве.'};
+ picture.onerror=()=>{if(url===current)clean('Фото не открылось. Попробуй другое.');};
+ picture.src=current;
+};
+remove.onclick=()=>{clean('Фото убрано.');f.focus()};
+function invalidate(){result.hidden=true;result.replaceChildren()}
+demo.onchange=()=>{d.value=demo.value;if(demo.value)g.value='100';invalidate()};
+g.oninput=d.oninput=invalidate;
+$('form').onreset=invalidate;
+$('form').onsubmit=e=>{e.preventDefault();if(!e.currentTarget.checkValidity())return;const mass=g.valueAsNumber,energy=d.valueAsNumber;if(!Number.isFinite(mass)||!Number.isFinite(energy)||mass<1||mass>10000||energy<0||energy>900)return;
+ result.textContent='По введённым данным: '+new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(mass*energy/100)+' ккал на порцию.';result.hidden=false;};
+addEventListener('pagehide',()=>{picture.onload=picture.onerror=null;dispose()});
+</script></body></html>
