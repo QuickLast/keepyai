@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-58bb02257687df58';
+const VERSION='keepi-shell-53baf06cd80b78d3';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -115,6 +115,13 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
     }
     const policy=await (await caches.match(new URL('.keepy-campaign-policy',scope),{cacheName:'keepy-campaign-policy:'+scope}))?.json().catch(()=>null);
     if(policy?.[payload.campaignKind]!==true||policy?.blocked?.[payload.campaignKind]===true)return;
+    const fixedPilot=payload.campaignKind==='news'&&payload.title==='Проверка рассылки Keepy'&&payload.body==='Это контрольное уведомление для проверки доставки.';
+    if(payload.pilot===true||fixedPilot){
+      if(payload.pilot!==true||!fixedPilot)return;
+      const pilot=await(await caches.match(new URL('.keepy-pilot-consent',scope),{cacheName:'keepy-pilot-consent:'+scope}))?.json().catch(()=>null);
+      const sub=await self.registration.pushManager.getSubscription();
+      if(pilot?.enabled!==true||pilot.pending||!sub||pilot.endpoint!==sub.endpoint)return;
+    }
     await self.registration.showNotification(payload.title,{body:payload.body,tag:'keepy-campaign:'+payload.id,icon:'./icon-192.png'});
     return;
   }
@@ -178,4 +185,4 @@ self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
   await self.clients.openWindow(coldNotificationUrl(scope,route));
 })()));
 
-self.addEventListener('message',e=>{if(e.data?.type==='keepy-campaign-capability'&&e.ports[0])e.ports[0].postMessage('keepy-campaign-v2')});
+self.addEventListener('message',e=>{if(e.data?.type==='keepy-campaign-capability'&&e.ports[0])e.ports[0].postMessage('keepy-campaign-pilot-v1')});
