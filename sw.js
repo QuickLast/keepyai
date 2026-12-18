@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-c31ea0f2bd92f93a';
+const VERSION='keepi-shell-58bb02257687df58';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -21,7 +21,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
       if(u.href.startsWith(scope)) cssAssets.push(u.href);
     }
   }));
-  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,...approvedIcons,"assets/pro-ugolyok-4ea5cb540c101ef2.svg","assets/pro-kremen-eca5427dbdd6d30d.svg","assets/pro-shoroh-32834d7238cbe80c.svg","assets/pro-tochka-020ba89f648d543e.svg",'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
+  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,...approvedIcons,'version.json',"assets/pro-ugolyok-4ea5cb540c101ef2.svg","assets/pro-kremen-eca5427dbdd6d30d.svg","assets/pro-shoroh-32834d7238cbe80c.svg","assets/pro-tochka-020ba89f648d543e.svg",'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -33,6 +33,10 @@ self.addEventListener('fetch',event=>{
   if(r.method!=='GET'||!r.url.startsWith(registration.scope)||u.origin!==location.origin) return;
   event.respondWith((async()=>{
     const c=await caches.open(cacheName);
+    if(u.href===new URL('version.json',registration.scope).href){
+      try{const response=await fetch(r,{cache:'no-store'});if(response.ok)return response}catch{}
+      return await c.match(u.href)||Response.error();
+    }
     if(r.mode==='navigate'){
       try{return await fetch(r)}catch{return await c.match(registration.scope)||Response.error()}
     }
@@ -79,6 +83,42 @@ const coldNotificationUrl=(scope,route)=>{
 self.addEventListener('push',event=>event.waitUntil((async()=>{
   let payload={};
   try{payload=event.data?.json()??{}}catch{}
+  // Dedicated campaign and verification paths; never derive a URL from a campaign payload.
+  const campaignId=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+  if(payload?.kind==='keepy_verify_staging_v1'){
+    if(typeof payload.id!=='string'||!campaignId.test(payload.id)||typeof payload.challenge!=='string'||!(/^[a-f0-9]{64}$/).test(payload.challenge))return;
+    const scope=self.registration.scope, cc=await caches.open('keepy-verify-staging:'+scope);
+    const prior=await cc.keys();
+    for(const request of prior.slice(0,Math.max(0,prior.length-4)))await cc.delete(request);
+    await cc.put(new URL('.keepy-staging-challenge/'+payload.id,scope),Response.json({challenge:payload.challenge,time:Date.now()}));
+    await self.registration.showNotification('Keepy',{body:'Подтверди это устройство в настройках Keepy.',tag:'keepy-device-check',icon:'./icon-192.png'});
+    return;
+  }
+  if(payload?.kind==='keepy_campaign_v1'){
+    if(typeof payload.id!=='string'||!campaignId.test(payload.id)||!['news','marketing','service'].includes(payload.campaignKind)||
+       typeof payload.title!=='string'||!payload.title.trim()||[...payload.title].length>60||
+       typeof payload.body!=='string'||!payload.body.trim()||[...payload.body].length>110||
+       /[\u0000-\u001f\u007f]/.test(payload.title+payload.body))return;
+    const scope=self.registration.scope;
+    if(payload.campaignKind==='service'){
+      const allowed=[
+        ['Сбой в работе Keepy','Часть функций Keepy может быть недоступна. Мы проверяем причину.'],
+        ['Важное сообщение о безопасности','Откройте Keepy и проверьте настройки безопасности своего аккаунта.'],
+        ['Работа Keepy восстановлена','Ранее недоступные функции Keepy снова работают.']
+      ];
+      if(!allowed.some(([title,body])=>payload.title===title&&payload.body===body))return;
+      const service=await (await caches.match(new URL('.keepy-service-policy',scope),{cacheName:'keepy-service-policy:'+scope}))?.json().catch(()=>null);
+      const current=await self.registration.pushManager.getSubscription();
+      if(service?.enabled!==true||!current||service.endpoint!==current.endpoint)return;
+      await self.registration.showNotification(payload.title,{body:payload.body,tag:'keepy-service:'+payload.id,icon:'./icon-192.png'});
+      return;
+    }
+    const policy=await (await caches.match(new URL('.keepy-campaign-policy',scope),{cacheName:'keepy-campaign-policy:'+scope}))?.json().catch(()=>null);
+    if(policy?.[payload.campaignKind]!==true||policy?.blocked?.[payload.campaignKind]===true)return;
+    await self.registration.showNotification(payload.title,{body:payload.body,tag:'keepy-campaign:'+payload.id,icon:'./icon-192.png'});
+    return;
+  }
+
   // Older queued notifications can still contain the display name prefix.
   const line=typeof payload?.body==='string'?payload.body.trim().replace(/^(?:Солнце|Сова|Мопс):\s*/u,'').replace(/\b(?:KeepyAI|KipiAI)\b/g,'Keepy').trim():'';
   let body=line&&withinPushBudget(line)?line:PUSH_PRIVATE_BODY;
@@ -137,3 +177,5 @@ self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
   }
   await self.clients.openWindow(coldNotificationUrl(scope,route));
 })()));
+
+self.addEventListener('message',e=>{if(e.data?.type==='keepy-campaign-capability'&&e.ports[0])e.ports[0].postMessage('keepy-campaign-v2')});
