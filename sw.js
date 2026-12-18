@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-3fc3ce1256e28a2e';
+const VERSION='keepi-shell-d07ae30ddb3d8366';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -113,6 +113,8 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
     return;
   }
   if(payload?.kind==='keepy_campaign_v1'){
+    if((payload.pilot!==undefined&&typeof payload.pilot!=="boolean")||(payload.general!==undefined&&typeof payload.general!=="boolean"))return;
+    if(payload.pilot===true&&(payload.general===true||payload.campaignKind!=="news"))return;
     if(typeof payload.id!=='string'||!campaignId.test(payload.id)||!['news','marketing','service'].includes(payload.campaignKind)||
        typeof payload.title!=='string'||!payload.title.trim()||[...payload.title].length>60||
        typeof payload.body!=='string'||!payload.body.trim()||[...payload.body].length>110||
@@ -148,8 +150,8 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       }
     }
     const fixedPilot=payload.campaignKind==='news'&&payload.title==='Проверка рассылки Keepy'&&payload.body==='Это контрольное уведомление для проверки доставки.';
-    if(payload.pilot===true||fixedPilot){
-      if(payload.pilot!==true||!fixedPilot)return;
+    if(payload.pilot===true){
+      if(!fixedPilot)return;
       const pilot=await(await caches.match(new URL('.keepy-pilot-consent',scope),{cacheName:'keepy-pilot-consent:'+scope}))?.json().catch(()=>null);
       const sub=await self.registration.pushManager.getSubscription();
       if(pilot?.enabled!==true||pilot.pending||!sub||pilot.endpoint!==sub.endpoint)return;
@@ -241,3 +243,13 @@ self.addEventListener('message',e=>{if(e.data?.type==='keepy-pilot-code-capabili
 self.addEventListener('message',e=>{if(e.data?.type==='keepy-general-capability'&&e.ports[0])e.ports[0].postMessage('keepy-general-v1')});
 
 self.addEventListener('message',e=>{if(e.data?.type==='keepy-own-push-capability'&&e.ports[0])e.ports[0].postMessage('keepy-own-push-v1')});
+
+// An OS subscription refresh can notify already-open tabs without exposing keys or persisting auth in the worker.
+self.addEventListener("pushsubscriptionchange",event=>event.waitUntil((async()=>{
+ const base=new URL(self.registration.scope);
+ const apps=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+ for(const app of apps){
+  let target;try{target=new URL(app.url)}catch{continue}
+  if(target.origin===base.origin&&target.pathname.startsWith(base.pathname))app.postMessage({type:"keepy-push-subscription-changed"});
+ }
+})()));
