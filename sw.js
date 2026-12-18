@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-53baf06cd80b78d3';
+const VERSION='keepi-shell-27ec15f18f2dc89d';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -186,3 +186,20 @@ self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
 })()));
 
 self.addEventListener('message',e=>{if(e.data?.type==='keepy-campaign-capability'&&e.ports[0])e.ports[0].postMessage('keepy-campaign-pilot-v1')});
+
+self.addEventListener('message',e=>{
+ const v=e.data,p=e.ports?.[0],source=e.source;
+ if(v?.type!=='keepy-pilot-read-challenge-v1'||!p||source?.type!=='window'||typeof v.id!=='string'||!(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/).test(v.id))return;
+ const scope=new URL(self.registration.scope),u=new URL(source.url);
+ if(u.origin!==scope.origin||(u.pathname!==scope.pathname&&u.pathname!==new URL('index.html',scope).pathname))return;
+ e.waitUntil((async()=>{
+  try{
+   const c=await caches.open('keepy-verify-staging:'+scope.href),r=await c.match(new URL('.keepy-staging-challenge/'+v.id,scope)),x=await r?.json();
+   if(typeof x?.challenge!=='string'||!(/^[a-f0-9]{64}$/).test(x.challenge)||!Number.isFinite(x.time))return p.postMessage({id:v.id});
+   const age=Date.now()-x.time;
+   if(age>120000)return p.postMessage({id:v.id,expired:true});
+   if(age<0)return p.postMessage({id:v.id});
+   return p.postMessage({id:v.id,challenge:x.challenge,time:x.time});
+  }catch{p.postMessage({id:v.id})}
+ })());
+});
