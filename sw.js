@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-3232aa3e04372f00';
+const VERSION='keepi-shell-787cc6fe5b4078ec';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -113,6 +113,11 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       const service=await (await caches.match(new URL('.keepy-service-policy',scope),{cacheName:'keepy-service-policy:'+scope}))?.json().catch(()=>null);
       const current=await self.registration.pushManager.getSubscription();
       if(service?.enabled!==true||!current||service.endpoint!==current.endpoint)return;
+      if(payload.general===true||service.fingerprint){
+        const keys=current.toJSON?.()?.keys;if(!keys?.p256dh||!keys?.auth||!service.fingerprint)return;
+        const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([keys.p256dh,keys.auth])));
+        if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("")!==service.fingerprint)return;
+      }
       await self.registration.showNotification(payload.title,{body:payload.body,tag:'keepy-service:'+payload.id,icon:'./icon-192.png'});
       return;
     }
