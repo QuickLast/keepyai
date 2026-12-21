@@ -1,7 +1,6 @@
 {
   "name": "Keepy",
-  "version": "0.2.24",
-  "previousVersion": "0.2.23",
-  "versioning": "Increment the patch number by one for each new public release.",
-  "releaseCommit": "3be116c51c34a1e7765b9af7a25217ddbda98cfe"
+  "version": "0.2.25",
+  "previousVersion": "0.2.24",
+  "versioning": "Increment the patch number by one for each new public release."
 }
