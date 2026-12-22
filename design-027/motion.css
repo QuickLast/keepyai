@@ -1,0 +1,22 @@
+/* Center both layers on the midpoint of the portrait column. */
+.app .screen-pro .kp .kp-solar{--portrait:92px;--mid:calc(100% - 16px - var(--portrait)/2);padding-block:20px;align-items:center}
+.app .screen-pro .kp .kp-solar-mascot{flex:0 0 var(--portrait);max-width:var(--portrait);place-items:center;grid-template-columns:100%}
+.app .screen-pro .kp .kp-solar-rays{
+ background:radial-gradient(circle at var(--mid) 50%,#fff5ce 0 calc(var(--portrait)*.54),transparent calc(var(--portrait)*.54 + 1px)),
+ repeating-conic-gradient(from 20deg at var(--mid) 50%,#ffb858 0 15deg,#ffe6a1 15deg 45deg)}
+.app .screen-pro .kp .kp-solar-copy{display:grid;gap:6px;align-content:center}
+.app .screen-pro .kp .kp-solar-copy :is(h2,small){margin:0}
+@media(max-width:370px){.app .screen-pro .kp .kp-solar{--portrait:68px;padding-block:16px}
+.app .screen-pro .kp .kp-solar-copy h2{font-size:clamp(18px,5.6vw,21px)}}
+.app :is(.ky-playmate,.k24-character)[data-ky-wave],.app .k24-character[data-ky-wave]>:first-child{animation:none!important;transform-origin:center}
+.app .ky-playmate{-webkit-tap-highlight-color:transparent}
+.app .k24-folder.k24-in{--tint:#f79432;--sheet:#fff2de}
+.app .k24-folder.k24-draft{--tint:#9f8de3;--sheet:#f3efff}
+.app .k24-folder .row>i:first-child{isolation:isolate;border-radius:6px 8px 8px 8px}
+.app .k24-folder .row>i:first-child>svg{display:block;position:absolute;z-index:2;inset:7px auto auto 11px;width:18px;height:18px;color:#6d3706;stroke-width:2.3}
+.app .k24-folder.k24-draft .row>i:first-child>svg{color:#3d2c75}
+.app .k24-folder .row>i:first-child::after{border-color:#ffffffb0;box-shadow:inset 0 1px 1px #fff8,0 2px 4px #6c441019;backdrop-filter:blur(2px)}
+.app .k24-folder .row-label{overflow-wrap:anywhere;min-width:0}
+.app .k24-folder .row-label small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(forced-colors:active){.app .k24-folder .row>i:first-child>svg{color:ButtonText}}
+
