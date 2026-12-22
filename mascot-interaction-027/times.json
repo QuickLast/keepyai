@@ -1,0 +1,134 @@
+[
+  {
+    "length": "Короткая",
+    "speed": "15 мс",
+    "count": 5,
+    "target": 60,
+    "full": 63,
+    "next": 79,
+    "frames": 4,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Короткая",
+    "speed": "25 мс",
+    "count": 5,
+    "target": 100,
+    "full": 107,
+    "next": 123,
+    "frames": 5,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Короткая",
+    "speed": "40 мс",
+    "count": 5,
+    "target": 160,
+    "full": 173,
+    "next": 189,
+    "frames": 5,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Короткая",
+    "speed": "Адаптивно",
+    "count": 5,
+    "target": 100,
+    "full": 106,
+    "next": 122,
+    "frames": 5,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Средняя",
+    "speed": "15 мс",
+    "count": 25,
+    "target": 512,
+    "full": 523,
+    "next": 539,
+    "frames": 23,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Средняя",
+    "speed": "25 мс",
+    "count": 25,
+    "target": 752,
+    "full": 756,
+    "next": 773,
+    "frames": 25,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Средняя",
+    "speed": "40 мс",
+    "count": 25,
+    "target": 1112,
+    "full": 1123,
+    "next": 1140,
+    "frames": 25,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Средняя",
+    "speed": "Адаптивно",
+    "count": 25,
+    "target": 752,
+    "full": 756,
+    "next": 772,
+    "frames": 25,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Длинная",
+    "speed": "15 мс",
+    "count": 85,
+    "target": 1607,
+    "full": 1623,
+    "next": 1640,
+    "frames": 78,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Длинная",
+    "speed": "25 мс",
+    "count": 85,
+    "target": 2447,
+    "full": 2456,
+    "next": 2472,
+    "frames": 85,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Длинная",
+    "speed": "40 мс",
+    "count": 85,
+    "target": 3707,
+    "full": 3723,
+    "next": 3739,
+    "frames": 85,
+    "maxShift": 0,
+    "reason": ""
+  },
+  {
+    "length": "Длинная",
+    "speed": "Адаптивно",
+    "count": 85,
+    "target": 900,
+    "full": 906,
+    "next": 923,
+    "frames": 52,
+    "maxShift": 0,
+    "reason": ""
+  }
+]
