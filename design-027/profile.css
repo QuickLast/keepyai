@@ -1,0 +1,23 @@
+.app .screen-profile .profile-tiles{align-items:stretch}
+.app .screen-profile .profile-tiles .card{grid-template-rows:24px 1fr auto;align-items:start;align-content:stretch;gap:6px}
+.app .screen-profile .profile-tiles .card b{align-self:end}
+.app .screen-profile .profile-tiles .card small{line-height:1.3}
+.app .profile-tiles .card .material-round{display:grid;place-items:center;width:24px;height:24px}
+.app .screen-profile .profile-list .row-label{min-width:0;overflow-wrap:anywhere}
+.app .screen-mailings h1.smaller{margin-bottom:2px}
+.app .screen-mailings .keepy-general-admin{margin:0;min-width:0;overflow-wrap:anywhere}
+.app .screen-lockPush .ky-heading-pair h1{font-size:clamp(26px,7vw,32px);text-wrap:balance}
+.app .screen-lockPush .ky-heading-pair :is(h2,p){margin:0}
+.app .screen-lockPush :is(.settings,.overdue-coach-settings,.push-settings){padding:16px;display:grid;gap:12px;margin:2px 0 0;min-width:0}
+.app .screen-lockPush :is(.settings,.overdue-coach-settings) :is(label,.keepy-apple-switch,.overdue-coach-limit){border-block:0;margin:0;min-height:44px;padding:0}
+.app .screen-lockPush .settings h2,.app .screen-lockPush .ky-system h2{font-size:1.24rem;margin:0;line-height:1.17}
+.app .screen-lockPush .overdue-coach-limit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.app .screen-lockPush .overdue-coach-limit select{min-height:44px;min-width:56px}
+.app .screen-lockPush .ky-system{margin-top:10px}
+.app .screen-lockPush .settings input[type=time]{max-width:68%;min-height:44px}
+.app .screen-lockPush :is(.keepy-apple-switch-copy, .card, .btn){overflow-wrap:anywhere;min-width:0}
+.app .screen-lockPush .overdue-coach-settings>p{margin-block:0}
+.app .screen-lockPush .overdue-coach-settings h2{margin-block:0}
+.app .screen-profile .profile-tiles{grid-template-rows:auto 1fr auto}
+.app .screen-profile .profile-tiles>.card{grid-row:span 3;grid-template-rows:subgrid}
+
