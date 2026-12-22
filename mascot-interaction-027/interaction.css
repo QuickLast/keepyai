@@ -1,0 +1,23 @@
+.app .km-slot{min-width:0;max-width:100%;align-self:stretch;overflow-wrap:anywhere}
+.app .km-slot:not(.km-visible):not(:has(p)){position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.app .km-visible .km-say{position:relative;width:fit-content;max-width:100%;padding:12px 17px;background:#fff1df;color:#4e2a0b;line-height:1.34;font-size:1rem;font-weight:600;border-radius:19px;margin-left:auto;min-height:46px}
+.app .km-visible .km-say:before{content:"";position:absolute;top:-6px;right:24px;width:13px;height:13px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.app .km-visible [data-kind=egg]{background:#ffe4ac}
+.app :is(.empty-today-hero,.character-showcase) .km-visible .km-say{margin:8px auto 0;text-align:center}
+.app :is(.empty-today-hero,.character-showcase) .km-visible .km-say:before{right:calc(50% - 6px)}
+.app .empty-today-hero .km-visible{display:grid;justify-items:center}
+.app .character-showcase .km-say{background:#fff}
+.app .km-note{font-size:.86rem;line-height:1.38;color:#625447;overflow-wrap:anywhere}
+.app .ky-playmate{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;min-width:44px;min-height:44px}
+.app .ky-playmate:focus-visible{outline:3px solid #3055aa;outline-offset:3px}
+.app .screen-lockPush .keepy-apple-switch-copy{overflow-wrap:anywhere;max-width:100%}
+.app .screen-lockPush .keepy-apple-switch-copy small{white-space:normal}
+@media(prefers-reduced-motion:reduce){.app .ky-playmate,.app .ky-playmate *{animation:none!important;transition:none!important}}
+
+.app .empty-today-hero .km-visible .km-say{margin:0 auto 12px}
+.app .screen-lockPush .settings .keepy-apple-switch:disabled{opacity:1}
+.app .screen-lockPush .settings .keepy-apple-switch:disabled .keepy-apple-switch-copy,.app .screen-lockPush .settings .keepy-apple-switch-copy small{color:#655e58}
+.app .screen-lockPush .settings .keepy-apple-switch:disabled .keepy-apple-switch-track{opacity:.6}
+.app .screen-lockPush .settings .keepy-apple-switch-copy{line-height:1.25}
+.app .screen-lockPush .settings .keepy-apple-switch-copy small{line-height:1.36}
+
