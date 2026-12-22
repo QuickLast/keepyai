@@ -1,0 +1,38 @@
+from pathlib import Path
+exec(Path(__file__).with_name('ui.py').read_text())
+w=int(sys.argv[2])
+def task(title):
+ p.locator('.fab').click()
+ p.get_by_label("Название задачи",exact=True).fill(title)
+ click('Дальше')
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv('CHROME'))
+ for tag in (['before','after'] if len(sys.argv)<4 else ['after']):
+  start(w,tag,'guest')
+  assert not p.locator('.ky27-strip').count()
+  task('Подготовить договор');snap('when')
+  if tag=='before':p.close();continue
+  click('Другой день');inp=p.locator('input[type=date]');inp.fill('2026-12-22')
+  click('Без даты');expect(p.locator('.te-wheel')).to_have_count(0)
+  click('Своя');p.get_by_role('spinbutton',name='Длительность').fill("37")
+  snap('undated');p.get_by_role("button",name="Сегодня, 21 декабря").click()
+  click("На весь день");expect(p.locator('.te-wheel')).to_have_count(0)
+  snap('day');click("Дальше")
+  expect(p.get_by_label('Напомнить',exact=True)).to_be_disabled()
+  snap('review');click("Показать в плане");snap('plan')
+  a=p.locator('.ky27-chip');expect(a).to_have_count(1)
+  a.focus();p.keyboard.press('Enter');expect(p.locator('dialog')).to_contain_text('Подготовить договор')
+  p.keyboard.press('Escape')
+  assert p.evaluate("JSON.parse(localStorage.getItem('keepi-ai.v1')).tasks.length===0")
+  p.reload();p.locator('.screen-today').wait_for()
+  assert not p.locator('.ky27-strip').count()
+  click('Добавить первое дело');p.get_by_label('Название задачи',exact=True).fill('Входящая');click('Сохранить без даты')
+  p.locator('.ky27-chip').wait_for()
+  p.evaluate("""()=>{const k='keepi-ai.v1',s=JSON.parse(localStorage.getItem(k));for(let i=0;i<15;i++)s.tasks.push({...s.tasks[0],id:crypto.randomUUID(),title:'Проверить расширенную документацию и отправить в бухгалтерию '+i});localStorage.setItem(k,JSON.stringify(s))}""")
+  p.reload();p.locator('.ky27-chip').first.wait_for()
+  expect(p.locator('.ky27-chip')).to_have_count(16)
+  snap('many');p.locator('.ky27-chip').last.focus();p.keyboard.press('Enter')
+  expect(p.locator('.te')).to_be_visible()
+  print(w,'day draft, off, no fake save, inbox, 16 tasks, keyboard OK')
+  p.close()
+ assert not errors,errors
