@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9f6">
+<title>Кипи · Первое дело · Прототип</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f6;color:#25231f;font:1rem/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+body>div{max-width:460px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+header,.line,.nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{margin-bottom:32px}.sun{position:relative;display:block;aspect-ratio:1;width:44px}.sun img{display:block;position:absolute;width:93%;left:3.5%;top:3.5%;transform:rotate(-12deg)}.sun img+img{width:68.6%;left:15.7%;top:29%;transform:rotate(7deg)}*{-webkit-tap-highlight-color:transparent} header b{font-size:1.28rem;letter-spacing:-.04em}header small{margin-left:auto}
+h1,h2,p{margin:0}h1{font-size:clamp(1.85rem,9vw,2.35rem);line-height:1.05;letter-spacing:-.045em;text-wrap:balance}h1:focus{outline:0}h2{font-size:1.18rem;line-height:1.18;letter-spacing:-.025em}
+main,form,section,fieldset{display:grid;gap:16px;min-width:0}
+small,p,summary{color:#655f56}small,summary{font-size:.875rem}h1+p,h2+p{margin-top:-8px}
+section,fieldset{background:white;border-radius:24px;padding:18px;margin:0;border:0;gap:12px}section>p{font-size:.94rem}
+button,input,textarea,select{font:inherit;color:inherit;min-width:0;max-width:100%;width:100%;border:0;padding:12px;background:#f5f4f1;border-radius:16px;min-height:48px}
+button,summary{cursor:pointer}button{font-weight:600;line-height:1.2;min-height:48px;background:white;border-radius:99px}
+button:active{box-shadow:inset 0 0 0 2px #312b26}
+button.main{background:#ff7800;color:white;min-height:56px;font-size:1.08rem}button.line{justify-content:center}
+button.soft{background:#fff0e2;color:#92400a}button.link{background:transparent;text-align:center;padding:10px;min-height:44px;color:#5d554b}button[aria-pressed=true]{background:#fff3e4;box-shadow:inset 0 0 0 2px #ff7800}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #365ebb;outline-offset:2px}
+label{display:grid;gap:6px;min-width:0;font-size:.9rem;font-weight:600}input,select,textarea{font-size:1rem;font-weight:400;display:block}textarea{resize:vertical}
+.entry{font-size:1.3rem;line-height:1.32;padding:2px;background:transparent;min-height:108px}
+.entry::placeholder{color:#78726c}svg{width:22px;height:22px;flex-shrink:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.8rem),1fr));gap:12px}
+.nav{justify-content:space-between;font-weight:700}.nav button{width:48px;font-size:1.45rem}.nav b{flex:1;text-align:center;min-width:5rem}
+.line>*{flex:1;min-width:0}.line svg,.line img,.line i{flex:none}
+summary{padding:12px 0;min-height:44px}details p{padding-bottom:10px}
+.chip{display:flex;gap:12px;text-align:left;align-items:center;border-radius:20px;padding:16px}
+i{display:grid;place-items:center;width:36px;height:36px;flex:none;font-style:normal;border-radius:50%;background:#fff0e0;color:#8e4100}
+.chip small{display:block;font-weight:400;margin-top:4px}
+.notice{border-radius:18px;padding:14px;background:#fff0da;color:#754009}
+.choice{border-radius:20px;padding:12px 4px;font-size:.94rem}.choice>img,.choice>.sun{display:block;width:100%;max-width:70px;margin:0 auto 6px;aspect-ratio:1;object-fit:contain;border-radius:16px}
+#sound{background:#f6f5f3;display:flex;justify-content:space-between;gap:6px;align-items:center;border-radius:16px;text-align:left}
+#sound:after{display:block;content:'';background:#857f77;border-radius:30px;width:44px;height:26px;flex:none;background-image:radial-gradient(circle at 13px center,#fff 9px,transparent 10px)}
+#sound[aria-checked=true]:after{background:#ff7800 radial-gradient(circle at 31px center,#fff 9px,transparent 10px)}
+footer{margin-top:24px;text-align:center}footer button.link{font-size:.87rem;text-decoration:underline}footer small{display:block}
+@media(prefers-reduced-motion:no-preference){.choice[aria-pressed=true]>:first-child{animation:hello .24s ease-out}@keyframes hello{50%{transform:translateY(-3px) rotate(-4deg)}}}
+</style>
+<div><header><span class="sun"><img src="../art/95-17448-img2.svg" alt=""><img src="../art/95-4721-img1.svg" alt=""></span><b>Кипи</b><small>Прототип</small></header><main></main>
+<footer><small>Только для пробы. Задача останется до перезагрузки. Уведомления не отправляются.</small><button class="link" id="reset">Начать заново</button></footer></div>
+<script>
+'use strict';
+/*VOICE_FIXTURE*/
+/*SOUND_FIXTURE*/
+const $=q=>document.querySelector(q), main=$('main'), images=['','../art/95-16660-img2.svg','../art/95-16660-img3.svg'];
+const names=['Кипи','Сова','Мопс'], tones=['Спокойно','Рассудительно','Прямолинейно'];
+const priority={'':'Не выбран',now:'Важно и срочно',plan:'Важно, не срочно',delegate:'Срочно, не важно',later:'Не важно, не срочно'};
+const repeat={'':'Не задан',day:'Каждый день',week:'Каждую неделю',month:'Каждый месяц'};
+let input='',draft={},saved=null,notes=[],picked=-1,sound=false,reminders=[],shown='',audio,source;
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const pad=n=>('0'+n).slice(-2), dateKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+const shift=(n,day=dateKey(new Date()))=>{let d=new Date(day+'T12:00');d.setDate(d.getDate()+n);return dateKey(d)};
+const brief=day=>!day?'Без даты':new Date(day+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',...(day.slice(0,4)!==shift(0).slice(0,4)?{year:'numeric'}:{})});
+const dateText=day=>(day===shift(0)?'Сегодня, ':day===shift(1)?'Завтра, ':'')+brief(day);
+const button=(id,label,cls='')=>'<button type="button" id="'+id+'" class="'+cls+'">'+label+'</button>';
+function show(title,body,actions={}){
+ main.innerHTML='<h1 tabindex="-1">'+esc(title)+'</h1>'+body;
+ for(let [id,fn] of Object.entries(actions)){let el=$('#'+id);if(el)el.onclick=()=>fn()}
+ $('h1').focus({preventScroll:true});scrollTo(0,0)
+}
+function enter(){
+ show('Какое дело запланируем?',`
+ <section><textarea aria-label="Дело" class="entry" placeholder="Например, завтра в 15:00 позвонить маме" rows="3" id="raw">${esc(input)}</textarea>
+ ${button('dictate','<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" rx="3" width="6" height="13"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>Продиктовать','soft line')}
+ <small id="help" role="status" hidden></small></section>
+ ${button('next','Проверить задачу','main')}
+ <details><summary>Попробовать на примере</summary>${['Завтра помыть полы в час дня… нет, в три','Сдать отчёт до пятницы','Купить молоко'].map((t,i)=>button('e'+i,t,'link')).join('')}</details>`,{
+ dictate:()=>{hint('Нажми микрофон на клавиатуре и говори. Диктовку обрабатывает система устройства, иногда на внешнем сервере. Можно просто набрать текст.')},
+ next:()=>{input=$('#raw').value.trim();if(!input)return hint('Напиши хотя бы пару слов о деле.');
+ let result=typeof keepyPhrase==='function'?keepyPhrase(input):{fields:{title:input},notes:['В этой копии поля заполняются вручную.']};
+ draft=result.fields;notes=result.notes;
+ if(/до\s+пятницы/iu.test(input)&&!/до\s+пятницы/iu.test(draft.title||''))draft.title=input;
+ review()}
+ });
+ function hint(t){$('#help').hidden=false;$('#help').textContent=t;$('#raw').focus()}
+ for(let i=0;i<3;i++)$('#e'+i).onclick=e=>{$('#raw').value=e.target.textContent;$('details').open=false;$('#raw').focus()}
+}
+const select=(name,label,options)=>'<label>'+label+'<select name="'+name+'">'+Object.keys(options).map(k=>'<option value="'+k+'" '+(k===draft[name]?'selected':'')+'>'+options[k]+'</option>').join('')+'</select></label>';
+function review(){
+ show('Всё верно?',`
+ <form><section><label>Название<textarea required name="title" rows="2">${esc(draft.title)}</textarea></label>
+ ${notes.map(m=>'<small class="notice">'+esc(m)+'</small>').join('')}
+ <div class="grid"><label>Дата<input type="date" name="date" value="${esc(draft.date)}"></label>
+ <label>Начало<input type="time" name="time" value="${esc(draft.time)}"></label></div>
+ <small id="where"></small>
+ <label>Длительность, мин<input type="number" name="minutes" min="1" inputmode="numeric" placeholder="Не задана" value="${esc(draft.minutes)}"></label>
+ ${select('repeat','Повтор',repeat)}${select('priority','Приоритет',priority)}
+ ${draft.steps?.length?'<label>Подзадачи<textarea name="steps">'+draft.steps.map(s=>esc(s.label)).join('\n')+'</textarea></label>':''}
+ <details><summary>Исходная фраза</summary><p>${esc(input)}</p></details></section>
+ <p id="error" role="alert" hidden class="notice"></p><button class="main">Сохранить задачу</button></form>
+ ${button('change','Изменить фразу','link')}`,{change:enter});
+ const form=$('form'),where=()=>$('#where').textContent=form.elements.date.value?'В плане на '+brief(form.elements.date.value)+(form.elements.time.value?' · '+form.elements.time.value:' · без времени'):'Без даты дело появится во «Входящих» и на экране «Сегодня».';
+ form.oninput=where;where();
+ form.onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(form));v.title=v.title.trim();
+ const error=(msg,field)=>{$('#error').hidden=false;$('#error').textContent=msg;form.elements[field].focus()};
+ if(!v.title)return error('Добавь название дела.','title');
+ if(!v.date&&(v.time||v.repeat))return error('Укажи дату для времени или повтора. Можно очистить эти поля и сохранить без даты.','date');
+ if('steps' in v)v.steps=v.steps.split('\n').filter(s=>s.trim()).map(label=>({label}));
+ if(v.date!==saved?.date||v.time!==saved?.time)reminders=[];saved=draft=v;shown=v.date||shift(0);done()}
+}
+const startTime=()=>saved.date&&saved.time?new Date(saved.date+'T'+saved.time):null;
+const stamp=d=>(dateKey(d)!==saved.date?brief(dateKey(d))+' в ':'')+pad(d.getHours())+':'+pad(d.getMinutes());
+const path=()=>!saved.date?'Открыть «Сегодня»':saved.date===shift(1)?'Открыть план на завтра':saved.date===shift(0)?'Открыть план на сегодня':'Открыть план на '+brief(saved.date);
+const summary=()=>[dateText(saved.date),saved.time,saved.minutes&&saved.minutes+' мин',saved.repeat&&repeat[saved.repeat],saved.priority&&priority[saved.priority]].filter(Boolean).join(' · ');
+const tile=()=>button('item','<i>○</i><span>'+esc(saved.title)+'<small>'+esc(summary())+'</small></span>','chip');
+function done(){
+ const d=startTime(),available=d&&d>new Date()&&!reminders.length;
+ show('Задача сохранена',`
+ <p>${saved.date?'В плане на '+brief(saved.date):'Одно дело видно и во «Входящих», и на экране «Сегодня».'}</p>
+ ${tile()}
+ ${available?'<section><h2>Напомнить о начале?</h2><p>'+dateText(saved.date)+' в '+saved.time+'</p>'+button('remind','Выбрать напоминание','soft')+'</section>':''}
+ ${reminders.length?'<p class="notice">Выбрано в прототипе — '+reminders.join(' и ')+'. Реального уведомления не будет.</p>':''}
+ ${button('toPlan',path(),'main')}
+ ${!saved.date?button('inbox','Открыть «Входящие»'):''}
+ ${button('personal','Выбрать маскота и звуки','link')}`,{item:detail,remind:remind,toPlan:plan,inbox:inbox,personal:personal})
+}
+function remind(){
+ let d=startTime(),early=new Date(d.getTime()-900000),a=stamp(early),t=stamp(d),valid=early>new Date();
+ show('Когда напомнить?','<p>'+esc(saved.title)+' · '+dateText(saved.date)+' в '+t+'</p>'+
+ (valid?button('early','За 15 минут · '+a):'<p class="notice">До начала меньше 15 минут.</p>')+
+ button('exact','В начале · '+t)+(valid?button('both','Оба раза · '+a+' и '+t):'')+button('later','Не сейчас','link'),
+ {early:()=>permission([a]),exact:()=>permission([t]),both:()=>permission([a,t]),later:done})
+}
+function permission(times){
+ show('Разрешить уведомления?',`<p>${esc(saved.title)} · ${times.join(' и ')}</p>
+ <section><h2>Пробный запрос</h2><p>В приложении браузер попросит разрешение. Здесь выбор останется только в макете.</p>
+ ${button('allow','Разрешить в макете','main')}${button('deny','Не сейчас','link')}</section>
+ <details><summary>Как добавить Кипи на экран «Домой»?</summary><p>На iPhone открой сайт в Safari, нажми «Поделиться» и выбери «На экран Домой». Открой Кипи с новой иконки и включи уведомления там. На iPhone это доступно с iOS 16.4.</p></details>`,{allow:()=>{reminders=times;done()},deny:done})
+}
+function detail(back=done){
+ show(saved.title,'<section><h2>'+esc(summary())+'</h2>'+(saved.steps||[]).map(s=>'<p>○ '+esc(s.label)+'</p>').join('')+
+ (reminders.length?'<small>Напоминания в макете · '+reminders.join(' и ')+'</small>':'')+'</section>'+button('edit','Изменить задачу')+button('back','Назад','link'),{edit:review,back})
+}
+function plan(){
+ const has=saved.date===shown||!saved.date&&shown===shift(0);
+ show(shown===shift(0)?'Сегодня':'План дня',`
+ <div class="nav"><button id="prev" aria-label="Предыдущий день">‹</button><b>${dateText(shown)}</b><button id="nextDay" aria-label="Следующий день">›</button></div>
+ ${has?tile():'<section><h2>Пока нет дел</h2>'+button('find','К задаче · '+brief(saved.date||shift(0)),'soft')+'</section>'}
+ ${button('inbox','Входящие · '+(saved.date?'0':'1'))}
+ ${button('personal',picked<0?'Выбрать маскота и звуки':names[picked]+' · Настроить','link')}
+ ${button('return','К подтверждению','link')}`,{
+ prev:()=>{shown=shift(-1,shown);plan()},nextDay:()=>{shown=shift(1,shown);plan()},find:()=>{shown=saved.date||shift(0);plan()},
+ item:()=>detail(plan),inbox,personal,return:done})
+}
+function inbox(){
+ show('Входящие','<p>Здесь дела без даты.</p>'+(!saved.date?tile():'<section>Нет дел без даты</section>')+button('today','Сегодня','main'),{item:()=>detail(inbox),today:()=>{shown=shift(0);plan()}})
+}
+async function preview(){
+ if(!sound||document.hidden)return;
+ try{
+ audio??=new (window.AudioContext||window.webkitAudioContext)();
+ await audio.resume();
+ if(!sound||document.hidden)return;
+ let data=keepyCue('tap'),buf=audio.createBuffer(1,data.length,24000);buf.copyToChannel(data,0);
+ source?.stop();source=audio.createBufferSource();source.buffer=buf;source.connect(audio.destination);source.start()
+ }catch{if($('#status'))$('#status').textContent='Звук здесь недоступен.'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)source?.stop()});
+function personal(){
+ show('Выбери Кипи',`<p>Маскот задаёт характер напоминаний.</p>
+ <div class="line">${names.map((n,i)=>'<button class="choice" aria-pressed="'+(picked===i)+'">'+(i?'<img alt="" src="'+images[i]+'">':'<span class="sun"><img src="../art/95-17448-img2.svg" alt=""><img src="../art/95-4721-img1.svg" alt=""></span>')+n+'</button>').join('')}</div>
+ <p id="tone" role="status">${tones[picked]||'Можно выбрать позже.'}</p>
+ <section><button role="switch" aria-checked="${sound}" id="sound">Звуки интерфейса</button><small id="status">При включении прозвучит короткий щелчок.</small></section>
+ <details><summary>Что входит в Keepy Pro?</summary><p>Ещё четыре маскота, цели и итоги недели. Для первой задачи Pro не нужен.</p></details>
+ ${button('ready','Готово','main')}${button('skip','Пропустить','link')}`,{sound:()=>{sound=!sound;$('#sound').setAttribute('aria-checked',sound);if(sound)preview();else source?.stop()},ready:plan,skip:()=>{picked=old;sound=was;source?.stop();plan()}});
+ const old=picked,was=sound,choices=[...document.querySelectorAll('.choice')];
+ choices.forEach((e,i)=>e.onclick=()=>{picked=i;choices.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));$('#tone').textContent=tones[i]})
+}
+$('#reset').onclick=()=>location.reload();
+enter();
+</script></html>
