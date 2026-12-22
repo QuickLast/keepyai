@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-91e73f0f08d0a768';
+const VERSION='keepi-shell-c4947199d236881b';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
