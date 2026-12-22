@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-19dc404268729247';
+const VERSION='keepi-shell-91e73f0f08d0a768';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -57,6 +57,7 @@ const validReviewDate=date=>{
   return Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===date;
 };
 const keepyRoute=value=>{
+  if(value?.kind==='day'){return validReviewDate(value.date)&&typeof value.owner==='string'&&/^keepi-ai\.v1:user:[A-Za-z0-9_-]{1,100}$/.test(value.owner)?{kind:'day',date:value.date,owner:value.owner}:undefined;}
   if(value?.kind==='week'){
     if(value.date===undefined)return {kind:'week'};
     return validReviewDate(value.date)?{kind:'week',date:value.date}:undefined;
@@ -66,6 +67,16 @@ const keepyRoute=value=>{
   if(typeof value.owner!=='string'||!/^keepi-ai\.v1:user:[A-Za-z0-9_-]{1,100}$/.test(value.owner))return undefined;
   return {kind:'task',taskId:value.taskId,owner:value.owner};
 };
+// Store only the last displayed day for this endpoint/owner; no titles or task data.
+let kyDayShowing=Promise.resolve();
+async function kyShowDayOnce(reg,route,title,opts){
+ const run=async()=>{const cache=await caches.open('keepy-day-shown-v1:'+reg.scope);
+   const k=new URL('.keepy-evening-shown',reg.scope),prev=await(await cache.match(k))?.json().catch(()=>null);
+   if(prev?.owner===route.owner&&prev.date>=route.date)return;
+   await reg.showNotification(title,opts);
+   await cache.put(k,Response.json({owner:route.owner,date:route.date}));
+ };const p=kyDayShowing.then(run,run);kyDayShowing=p.catch(()=>{});return p;
+}
 const weekPushDate=id=>{
   const date=/^week-(\d{4}-\d{2}-\d{2})$/.exec(id??'')?.[1];
   return validReviewDate(date)?date:undefined;
@@ -75,7 +86,7 @@ const coldNotificationUrl=(scope,route)=>{
   const url=new URL(scope);
   const fields=new URLSearchParams({'keepy-notification':route.kind});
   if(route.kind==='task'){fields.set('id',route.taskId);if(route.owner)fields.set('owner',route.owner)}
-  else if(route.date)fields.set('date',route.date);
+  else if(route.date){fields.set('date',route.date);if(route.kind==='day')fields.set('owner',route.owner)}
   url.hash=fields.toString();
   return url.href;
 };
@@ -164,15 +175,18 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
   const line=typeof payload?.body==='string'?payload.body.trim().replace(/^(?:Солнце|Сова|Мопс):\s*/u,'').replace(/\b(?:KeepyAI|KipiAI)\b/g,'Keepy').trim():'';
   let body=line&&withinPushBudget(line)?line:PUSH_PRIVATE_BODY;
   const id=typeof payload?.id==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(payload.id)?payload.id:undefined;
-  const week=weekPushDate(id);
+  const day=/^day-(\d{4}-\d\d-\d\d)-s-[0-9a-z]+-[0-9a-z]+$/.exec(id||'')?.[1];const week=weekPushDate(id);
   let title=week?'Итоги недели':'Keepy';
+  let receipt;
   let route=week?{kind:'week',date:week}:undefined;
   try{
     const scope=self.registration.scope;
     const data=await (await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();
     const item=id&&data?.items&&Object.hasOwn(data.items,id)?data.items[id]:undefined;
-    if(!week&&item)route=keepyRoute({kind:'task',taskId:item.taskId,owner:data.owner});
-    if(week){
+    if(day){if(!validReviewDate(day)||item?.kind!=='day'||item.date!==day||!Number.isFinite(item.at)||Date.now()<item.at-60000||Date.now()-item.at>3600000)return;route=keepyRoute({kind:'day',date:day,owner:data.owner});if(!route)return;title=data.hidden?'Keepy':'Вечерний итог';body='Можно подвести итоги дня в Keepy.';}
+    if(!day&&!week&&item)route=keepyRoute({kind:'task',taskId:item.taskId,owner:data.owner});
+    if(!week&&route?.kind==='task'&&typeof item?.marker==='string'&&typeof data.owner==='string')receipt={owner:data.owner,m:item.marker,task:item.taskId};
+    if(day){}else if(week){
       if(data?.hidden===true)title='Keepy';
     }else if(data?.hidden===true){
       body=PUSH_PRIVATE_BODY;
@@ -194,10 +208,14 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
         body=line&&withinPushBudget(full)?full:fitTaskName(name);
       }
     }
-  }catch{ /* Always show a user-visible push, even if local storage was cleared. */ }
+  }catch{if(day)return; /* Generic task and weekly fallbacks are unchanged. */}
   // Never show names, notes or summaries from the weekly report on the lock screen.
   if(week)body='Открой итоги недели, чтобы посмотреть свои отметки.';
-  await self.registration.showNotification(title,{body,tag:id?'keepyai:'+id:undefined,icon:'./icon-192.png',...(route?{data:{keepyRoute:route}}:{})});
+  const opts={body,tag:id?'keepyai:'+id:undefined,icon:'./icon-192.png',...(route?{data:{keepyRoute:route}}:{})};
+  if(day){await kyShowDayOnce(self.registration,route,title,opts);return}
+  await self.registration.showNotification(title,opts);
+  if(receipt)try{const scope=self.registration.scope,cache=await caches.open('keepy-task-receipts-v1:'+scope+':'+receipt.owner),k=new URL('.keepy-receipts/'+id,scope);const current=await(await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();if(current?.owner!==receipt.owner||current.items?.[id]?.marker!==receipt.m)return;if(!await cache.match(k))await cache.put(k,new Response(JSON.stringify({...receipt,at:Date.now()})));const keys=await cache.keys();await Promise.all(keys.slice(0,Math.max(0,keys.length-100)).map(r=>cache.delete(r)));for(const tab of await self.clients.matchAll({type:'window'}))tab.postMessage({type:'keepy-task-receipt'})}catch{}
+
 })()));
 self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
   event.notification.close();
