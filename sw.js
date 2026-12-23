@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-c4947199d236881b';
+const VERSION='keepi-shell-0.2.29-27970f5a0a1b6837';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -21,7 +21,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
       if(u.href.startsWith(scope)) cssAssets.push(u.href);
     }
   }));
-  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,...approvedIcons,'version.json',"assets/pro-ugolyok-4ea5cb540c101ef2.svg","assets/pro-kremen-eca5427dbdd6d30d.svg","assets/pro-shoroh-32834d7238cbe80c.svg","assets/pro-tochka-020ba89f648d543e.svg",'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
+  await cache.addAll([...new Set([...cssAssets,...fromHtml,...sceneAssets,...approvedIcons,'assets/reward-d-5aea22fc.mp3','version.json',"assets/pro-ugolyok-4ea5cb540c101ef2.svg","assets/pro-kremen-eca5427dbdd6d30d.svg","assets/pro-shoroh-32834d7238cbe80c.svg","assets/pro-tochka-020ba89f648d543e.svg",'manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','art/95-17448-img2.svg','art/95-17448-img3.svg','art/95-4721-img1.svg','art/96-2054-img.svg','art/82-364-img1.svg','art/95-16660-img1.svg','art/95-16660-img2.svg','art/95-16660-img3.svg','art/owl-blink-direct.svg','art/owl-blink-strict.svg','art/owl-gentle.svg','art/owl-strict.svg','art/pug-gentle.svg','art/pug-strict.svg'])].map(s=>new Request(new URL(s,scope),{cache:'reload'})));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
