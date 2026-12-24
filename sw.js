@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-0.2.31-f61ccc679741d1d5';
+const VERSION='keepi-shell-0.2.32-713881c5297dd961';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -199,13 +199,14 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
       const ahead=item.kind==='ahead'&&minutes>0;
       const custom=item.kind==='custom';
       const overdue=item.kind==='overdue';
-      title=returning?'Отложенное напоминание':ahead?'Задача через '+n+' '+units:custom?'Напоминание о задаче':overdue?'Вернуться к задаче?':'Пора начать задачу';
+      const workcheck=item.kind==='work-checkin';
+      title=workcheck?'Как успехи?':returning?'Отложенное напоминание':ahead?'Задача через '+n+' '+units:custom?'Напоминание о задаче':overdue?'Вернуться к задаче?':'Пора начать задачу';
       const name=typeof item.name==='string'?item.name.trim():'';
       if(name){
         const opening=returning?'Возвращаемся к задаче':ahead?'Скоро задача':custom?'Напоминание о задаче':overdue?'Просрочена задача':'Твоя задача';
         const quotedName=name.replace(/«/g,'„').replace(/»/g,'“');
-        const full=opening+' «'+quotedName+'». '+line;
-        body=line&&withinPushBudget(full)?full:fitTaskName(name);
+        const full=workcheck?'Ты начинал работу над «'+quotedName+'». Как успехи?':opening+' «'+quotedName+'». '+line;
+        body=line&&withinPushBudget(full)?full:workcheck?'Ты начинал работу над задачей. Как успехи?':fitTaskName(name);
       }
     }
   }catch{if(day)return; /* Generic task and weekly fallbacks are unchanged. */}
