@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-0.2.41-926b261b8f66680b';
+const VERSION='keepi-shell-0.2.41-6bca8fccc9dd63c7';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -31,6 +31,10 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
   const r=event.request,u=new URL(r.url);
   if(r.method!=='GET'||!r.url.startsWith(registration.scope)||u.origin!==location.origin) return;
+  const wiki=new URL('wiki',registration.scope).pathname;
+  if(u.pathname===wiki||u.pathname.startsWith(wiki+'/')){
+    event.respondWith(fetch(r,{cache:'no-store'}));return;
+  }
   event.respondWith((async()=>{
     const c=await caches.open(cacheName);
     if(u.href===new URL('version.json',registration.scope).href){
