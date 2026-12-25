@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf9f6">
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="Cache-Control" content="no-store"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://oafpytywokbslguhyajh.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Keepy Wiki — база знаний</title>
+<link rel="icon" href="assets/icon.png"><link rel="stylesheet" href="style.css">
+<script defer src="login.js"></script>
+</head><body>
+<section id="login-screen" class="login-screen">
+<div class="login-brand"><img src="assets/icon.png" alt=""><b>Keepy Wiki</b></div>
+<div class="login-panel">
+<div class="login-art"><img src="assets/sun-work.png" alt=""><span class="tag orange">База знаний</span><h2>Рабочее пространство Keepy</h2><p>Внутренняя документация команды.</p></div>
+<div class="login-form-wrap"><span class="tag">Закрытый доступ</span><h1>Войти в Wiki</h1><p>Используй почту и пароль от аккаунта Keepy.</p>
+<form id="login-form" hidden autocomplete="on" method="post">
+<label for="email">Электронная почта</label><input id="email" type="email" name="username" autocomplete="username" required spellcheck="false">
+<label for="password">Пароль</label><input id="password" type="password" name="password" autocomplete="current-password" required>
+<button id="signin" class="primary" type="submit">Войти</button>
+<p id="login-error" class="login-error" role="status" aria-live="polite"></p>
+</form><a class="back-keepy" href="../">Вернуться в Keepy</a>
+</div></div></section>
+<template id="wiki-template">
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="topbar">
+  <button class="icon-button mobile-menu" id="menu-button" aria-label="Открыть навигацию" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="#home"><img src="assets/icon.png" alt=""><span>Keepy<span class="brand-secondary"> Wiki</span><small>База знаний</small></span></a>
+  <button class="search-trigger" id="search-trigger" aria-label="Поиск по базе знаний"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span>Поиск по базе</span><kbd>Ctrl K</kbd></button>
+  <div class="top-status"><span class="status-dot"></span> Внутренняя база</div><button id="wiki-logout" type="button" class="text-btn">Выйти</button>
+  <a class="app-link" href="https://quicklast.github.io/keepyai/" target="_blank" rel="noopener">Открыть Keepy</a>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Главная навигация">
+  <div class="side-content"><div class="project-label">ПРОЕКТ KEEPY <span>v1.0</span></div><nav id="nav"></nav>
+  <div class="side-foot"><div class="foot-title">Живой документ</div><p>Обновляем при каждом важном продуктовом решении и релизе.</p><span>25 декабря 2026</span></div></div>
+</aside>
+<button id="menu-backdrop" class="backdrop" aria-label="Закрыть навигацию" hidden></button>
+<main id="main" tabindex="-1">
+  <div id="view"></div>
+  <footer class="doc-footer"><span>Keepy Wiki · Внутренняя документация</span><button id="download-md" type="button" class="text-btn">Скачать всю базу (.md)</button><button type="button" class="text-btn" id="print-button">Печать / PDF</button></footer>
+</main>
+<aside id="toc" class="toc" aria-label="Содержание страницы"></aside>
+</div>
+<dialog id="search-dialog" class="search-dialog" aria-label="Поиск">
+ <div class="search-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="query" type="search" placeholder="Например, переносы, маскоты, RLS…" autocomplete="off" aria-label="Поисковый запрос"><button class="text-btn" id="close-search">Закрыть</button></div>
+ <div id="search-results" class="results" aria-live="polite"></div>
+</dialog>
+</template><noscript><p>Для защищённого входа включите JavaScript.</p></noscript>
+</body></html>
