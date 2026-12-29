@@ -1,4 +1,4 @@
-const VERSION='keepi-shell-0.2.41-6bca8fccc9dd63c7';
+const VERSION='keepi-shell-0.2.42-0dd28874f7cb0bcc';
 const prefix='keepi:'+registration.scope+':';
 const cacheName=prefix+VERSION;
 self.addEventListener('install', event => event.waitUntil((async () => {
@@ -81,6 +81,41 @@ async function kyShowDayOnce(reg,route,title,opts){
    await cache.put(k,Response.json({owner:route.owner,date:route.date}));
  };const p=kyDayShowing.then(run,run);kyDayShowing=p.catch(()=>{});return p;
 }
+/* Derive a virtual task route only from this device's locally accepted account context. */
+const ky42RepeatPattern=/^r2-(s-[0-9a-z]{1,7}-[0-9a-z]{1,7})-(\d{4})(\d\d)(\d\d)-([01])$/;
+const ky42RepeatWall=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+async function ky42EndpointActive(data){
+ try{
+   if(typeof data?.repeatEndpoint!=='string')return false;
+   const sub=await self.registration.pushManager.getSubscription();
+   return sub?.endpoint===data.repeatEndpoint;
+ }catch{return false}
+}
+function ky42RepeatItem(data,id,at,now=Date.now()){
+ const match=ky42RepeatPattern.exec(id??'');
+ if(!match||typeof data?.owner!=='string'||!/^keepi-ai\.v1:user:[A-Za-z0-9_-]{1,100}$/.test(data.owner)||!data?.repeatRules||!Object.hasOwn(data.repeatRules,match[1]))return null;
+ const meta=data.repeatRules[match[1]],r=meta?.rule,i=Number(match[5]),day=match.slice(2,5).join('-');
+ if(!r||!validReviewDate(day)||!validReviewDate(r.date)||day<=r.date||r.tz!==Intl.DateTimeFormat().resolvedOptions().timeZone||r.skip.includes(day)||r.skipSlots.includes(day+':'+i))return null;
+ const date=Date.parse(day+'T00:00:00Z'),start=Date.parse(r.date+'T00:00:00Z'),diff=(date-start)/86400000,dow=n=>(new Date(n).getUTCDay()+6)%7;
+ if(r.unit==='day'?diff%r.interval!==0:Math.floor((diff+dow(start))/7)%r.interval!==0||!r.days.includes(dow(date)))return null;
+ const slot=r.slots[i];if(!slot)return null;
+ const due=+new Date(day+'T'+r.time),custom=slot.kind==='custom'?ky42RepeatWall(slot.value):null;
+ const expected=custom?+new Date(day+'T'+custom):due-slot.value*60000;
+ // Ignore stale schedule edits or delayed/replayed packets, even if rule key is unchanged.
+ if(typeof at!=='string'||!Number.isFinite(expected)||Date.parse(at)!==expected||now<expected-60000||now>expected+600000)return null;
+ const t=new Date(expected),min=t.getHours()*60+t.getMinutes(),q=r.quiet;
+ if(q&&q.start!==q.end&&(q.start<q.end?min>=q.start&&min<q.end:min>=q.start||min<q.end))return null;
+ const taskId='repeat:'+day+':'+meta.rootId;
+ if(!keepyRoute({kind:'task',taskId,owner:data.owner}))return null;
+ const marker=(i?'ontime:':'')+'start:'+taskId+':'+due+':0'+(custom?':'+custom:'');
+ return {taskId,due,marker,kind:custom?'custom':expected<due?'ahead':'start',...typeof meta.name==='string'&&!data.hidden?{name:meta.name}:{}};
+}
+function ky42LegacyId(marker){
+ const hf=s=>{let h=0;for(let i=0;i<s.length;i++)h=Math.imul(31,h)+s.charCodeAt(i)|0;return h>>>0};
+ return 's-'+hf(marker).toString(36)+'-'+hf(marker.split('').reverse().join('')).toString(36);
+}
+self.addEventListener('message',e=>{if(e.data?.type==='keepy-repeat-push-capability'&&e.ports[0])e.ports[0].postMessage('keepy-repeat-push-v2')});
+
 const weekPushDate=id=>{
   const date=/^week-(\d{4}-\d{2}-\d{2})$/.exec(id??'')?.[1];
   return validReviewDate(date)?date:undefined;
@@ -95,9 +130,11 @@ const coldNotificationUrl=(scope,route)=>{
   return url.href;
 };
 // iOS requires a visible notification for an incoming Web Push message.
-self.addEventListener('push',event=>event.waitUntil((async()=>{
+let ky42PushChain=Promise.resolve();
+self.addEventListener('push',event=>{
   let payload={};
   try{payload=event.data?.json()??{}}catch{}
+  const run=async()=>{
   // Dedicated campaign and verification paths; never derive a URL from a campaign payload.
   const campaignId=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
   if(payload?.kind==='keepy_admin_self_test_v1'){
@@ -182,11 +219,23 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
   const day=/^day-(\d{4}-\d\d-\d\d)-s-[0-9a-z]+-[0-9a-z]+$/.exec(id||'')?.[1];const week=weekPushDate(id);
   let title=week?'Итоги недели':'Keepy';
   let receipt;
+  let recurringName42;
   let route=week?{kind:'week',date:week}:undefined;
   try{
     const scope=self.registration.scope;
     const data=await (await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();
-    const item=id&&data?.items&&Object.hasOwn(data.items,id)?data.items[id]:undefined;
+    const recurring=typeof id==='string'&&id.startsWith('r2-');
+    const item=recurring?ky42RepeatItem(data,id,payload.at):id&&data?.items&&Object.hasOwn(data.items,id)?data.items[id]:undefined;
+    if(recurring){
+      if(!item||!await ky42EndpointActive(data))return;recurringName42=item.name;
+    }
+    const virtualMarker42=typeof item?.marker==='string'&&/^(?:ontime:)?start:repeat:/.test(item.marker);
+    if(virtualMarker42&&typeof data.owner==='string'&&/^keepi-ai[.]v1:user:[A-Za-z0-9_-]{1,100}$/.test(data.owner)){
+      const markerKey=new URL('.keepy-receipts/'+ky42LegacyId(item.marker),scope);
+      const seenCache=await caches.open('keepy-task-receipts-v1:'+scope+':'+data.owner);
+      const shownCache=await caches.open('keepy-repeat-shown-v2:'+scope+':'+data.owner);
+      if(await seenCache.match(markerKey)||await shownCache.match(markerKey))return;
+    }
     if(day){if(!validReviewDate(day)||item?.kind!=='day'||item.date!==day||!Number.isFinite(item.at)||Date.now()<item.at-60000||Date.now()-item.at>3600000)return;route=keepyRoute({kind:'day',date:day,owner:data.owner});if(!route)return;title=data.hidden?'Keepy':'Вечерний итог';body='Можно подвести итоги дня в Keepy.';}
     if(!day&&!week&&item)route=keepyRoute({kind:'task',taskId:item.taskId,owner:data.owner});
     if(!week&&route?.kind==='task'&&typeof item?.marker==='string'&&typeof data.owner==='string')receipt={owner:data.owner,m:item.marker,task:item.taskId};
@@ -213,15 +262,35 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
         body=line&&withinPushBudget(full)?full:workcheck?'Ты начинал работу над задачей. Как успехи?':fitTaskName(name);
       }
     }
-  }catch{if(day)return; /* Generic task and weekly fallbacks are unchanged. */}
+  }catch{if(day||id?.startsWith("r2-"))return; /* Generic task and weekly fallbacks are unchanged. */}
   // Never show names, notes or summaries from the weekly report on the lock screen.
   if(week)body='Открой итоги недели, чтобы посмотреть свои отметки.';
-  const opts={body,tag:id?'keepyai:'+id:undefined,icon:'./icon-192.png',...(route?{data:{keepyRoute:route}}:{})};
+  // Re-check owner and rule validity after async cache operations before showing personal data.
+  if(id?.startsWith('r2-')){
+    try{
+      const latest=await(await caches.match(new URL('.keepyai-notifications',self.registration.scope),{cacheName:'keepyai-notification-context:'+self.registration.scope}))?.json();
+      const item=ky42RepeatItem(latest,id,payload.at);
+      if(!item||latest.owner!==receipt?.owner||item.marker!==receipt.m||!await ky42EndpointActive(latest))return;
+      if(latest.hidden){body=PUSH_PRIVATE_BODY;title='Напоминание о задаче'}
+      else if(!item.name){body=PUSH_PRIVATE_BODY}
+      else if(item.name!==recurringName42)return;
+    }catch{return}
+  }
+  const opts={body,tag:id?'keepyai:'+(receipt&&id.startsWith('r2-')?ky42LegacyId(receipt.m):id):undefined,icon:'./icon-192.png',...(route?{data:{keepyRoute:route}}:{})};
   if(day){await kyShowDayOnce(self.registration,route,title,opts);return}
   await self.registration.showNotification(title,opts);
-  if(receipt)try{const scope=self.registration.scope,cache=await caches.open('keepy-task-receipts-v1:'+scope+':'+receipt.owner),k=new URL('.keepy-receipts/'+id,scope);const current=await(await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();if(current?.owner!==receipt.owner||current.items?.[id]?.marker!==receipt.m)return;if(!await cache.match(k))await cache.put(k,new Response(JSON.stringify({...receipt,at:Date.now()})));const keys=await cache.keys();await Promise.all(keys.slice(0,Math.max(0,keys.length-100)).map(r=>cache.delete(r)));for(const tab of await self.clients.matchAll({type:'window'}))tab.postMessage({type:'keepy-task-receipt'})}catch{}
+  if(receipt&&/^(?:ontime:)?start:repeat:/.test(receipt.m))try{
+    const scope=self.registration.scope,shown=await caches.open('keepy-repeat-shown-v2:'+scope+':'+receipt.owner),k=new URL('.keepy-receipts/'+ky42LegacyId(receipt.m),scope);
+    await shown.put(k,new Response(String(Date.now())));
+    const keys=await shown.keys();await Promise.all(keys.slice(0,Math.max(0,keys.length-1024)).map(k=>shown.delete(k)));
+  }catch{}
+  if(receipt)try{const scope=self.registration.scope,cache=await caches.open('keepy-task-receipts-v1:'+scope+':'+receipt.owner),k=new URL('.keepy-receipts/'+(id?.startsWith('r2-')?ky42LegacyId(receipt.m):id),scope);const current=await(await caches.match(new URL('.keepyai-notifications',scope),{cacheName:'keepyai-notification-context:'+scope}))?.json();if(current?.owner!==receipt.owner||(id?.startsWith("r2-")?ky42RepeatItem(current,id,payload.at)?.marker:current.items?.[id]?.marker)!==receipt.m)return;if(!await cache.match(k))await cache.put(k,new Response(JSON.stringify({...receipt,at:Date.now()})));const keys=await cache.keys();await Promise.all(keys.slice(0,Math.max(0,keys.length-100)).map(r=>cache.delete(r)));for(const tab of await self.clients.matchAll({type:'window'}))tab.postMessage({type:'keepy-task-receipt'})}catch{}
 
-})()));
+  };
+  if(typeof payload?.id==='string'&&(payload.id.startsWith('r2-')||payload.id.startsWith('s-'))){
+    const next=ky42PushChain.then(run,run);ky42PushChain=next.catch(()=>{});event.waitUntil(next);
+  }else event.waitUntil(run());
+});
 self.addEventListener('notificationclick',event=>event.waitUntil((async()=>{
   event.notification.close();
   const scope=self.registration.scope;
