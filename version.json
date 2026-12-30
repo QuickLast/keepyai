@@ -3,5 +3,5 @@
   "version": "0.2.46",
   "previousVersion": "0.2.45",
   "versioning": "Increment the patch number by one for each new public release.",
-  "releaseCommit": null
+  "releaseCommit": "7b7779010c8b83b4a5419cc955ab0dccb2f6ae3b"
 }
